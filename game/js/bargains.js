@@ -37,7 +37,10 @@ window.Bargains=(()=>{
     const draw=drawFrom(candidates.filter(o=>o!==first),seed^0x54321),picked=[first,draw(),draw(),draw()];
     return picked.map(o=>{
       const units=Math.max(1,Math.min(1000,Math.round(qty*o.scale/100)));
-      const price=Math.round((buy?q.ask:q.bid)*(1+o.percent/100));
+      // Acquisition discounts must not turn a same-port negotiated round trip
+      // into free cash. The strongest sale concession in this pool is +3%.
+      const floor=buy&&Expansion.buyDiscount(s,good)?Math.round(q.bid*1.03)+1:0;
+      const price=Math.max(floor,Math.round((buy?q.ask:q.bid)*(1+o.percent/100)));
       const total=buy?units*price+o.fee:Math.max(0,units*price-o.fee);
       return {...o,units,price,total};
     });

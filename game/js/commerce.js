@@ -21,7 +21,8 @@ window.Commerce = (() => {
     const regional=place===g.origin ? .73 : place===g.hub ? 1.38 : 1;
     const cycle=.20*Math.sin(day*.48+p*1.3+k)+.08*Math.cos(day*.27+k*2-p);
     const mid=Math.round(g.base*(regional+cycle));
-    return {ask:Math.ceil(mid*1.04), bid:Math.floor(mid*.96), demand:Math.round(100*(regional+cycle))};
+    const bid=Math.floor(mid*.96);
+    return {ask:Math.max(bid+1,Math.ceil(mid*1.04*(1-Expansion.buyDiscount(s,id)))), bid, demand:Math.round(100*(regional+cycle))};
   }
   function holding(s, place, id) { return s.exchange.stock.find(h=>h.place===place && h.good===id); }
   function add(s,place,good,qty,cost) {
@@ -58,7 +59,7 @@ window.Commerce = (() => {
     s.exchange.carrier=true;
     Economy.note(s,'fleet','전문 운송사 등록','전용 적재 설비 도입 · 척당 8상자 확장');
   }
-  const capacity = (s,grade=1) => [0,5,11,20][grade-1]+12+(s.exchange.carrier?8:0)+s.tech.cargo*4+Staff.capacity(s);
+  const capacity = (s,grade=1) => [0,5,11,20][grade-1]+12+(s.exchange.carrier?8:0)+s.tech.cargo*4+Staff.capacity(s)+Expansion.bonus(s,'capacity');
   const freeShips = s => Economy.fleet(s)-s.exchange.routes.length-(s.freight?1:0);
   function manifest(lines) {
     return Array.isArray(lines)&&lines.length>=1&&lines.length<=goods.length&&lines.every(l=>byId(l.good)&&integer(l.qty,1,1000))&&new Set(lines.map(l=>l.good)).size===lines.length;
@@ -88,6 +89,7 @@ window.Commerce = (() => {
           const lost=Math.ceil(line.qty*damage/100);
           s.security.lost+=lost;proceeds+=quote(s,r.to,line.good).bid*(line.qty-lost);
         }
+        if(Expansion.preset(s)==='frontier')proceeds=Math.round(proceeds*1.25);
         const gain=proceeds-r.cargo.cost;
         bookSale(s,proceeds,r.cargo.cost); r.profit+=gain; r.trips++; r.cargo=null;
         if(s.story&&proceeds>0)s.story.deliveries++;

@@ -3,6 +3,7 @@
   const D=GameData,E=Economy,U=UI,P=PixelArt,$=q=>document.querySelector(q);
   let state,page='dashboard',period='day',speed=1,paused=false,clock=0,playTime=0,last=performance.now(),modal=null;
   let saveEnabled=true,toastTimer,animationBatch=0,lastPaint=-1,saveQueue=Promise.resolve();
+  let firstCompany=false,switchingCompany=false;
   let exchangePort='nereid',dealRequest=null;
   let venue='market',wheelPick='red',spinEnd=0;
   const shelves=Object.fromEntries(['market','hangar','auction','lounge'].map(key=>[key,{page:0,desc:false,filter:'all'}]));
@@ -19,7 +20,7 @@
     else notify(msg);
   }
   function save(slot='auto'){
-    if(slot==='auto'&&!saveEnabled)return Promise.resolve();
+    if(firstCompany||switchingCompany||slot==='auto'&&!saveEnabled)return Promise.resolve();
     const snapshot=structuredClone(state);
     const job=saveQueue.then(()=>LocalSave.write(slot,snapshot)).then(()=>{
       $('#saved-status').textContent=(slot==='auto'?'자동 저장':'수동 저장')+' · D'+String(snapshot.day).padStart(3,'0');
@@ -104,6 +105,7 @@
     $('#speed').textContent=speed+'×';$('#map-live').textContent=paused?'일시정지':'실시간';
     if(page==='dashboard'){
       $('#ticker-list').innerHTML=U.tickers(state);$('#fleet').innerHTML=U.fleet(state);$('#logs').innerHTML=U.logs(state.logs.slice(0,4));$('#breakdown').innerHTML=U.bars(state);
+      $('#management-benefits').innerHTML=Expansion.benefitsView(state);
     }else if(page==='port')workspace.innerHTML=Freeport.port(state,venue,currentShelf());
     else if(page==='lounge')workspace.innerHTML=Freeport.lounge(state,currentShelf());
     else workspace.innerHTML=U[page](state,page==='exchange'?exchangePort:period);
@@ -121,9 +123,15 @@
   async function open(kind,id){
     modal={kind,id};const token=modal;
     let title='',body='';
-    if(kind==='storyBook'){
+    if(kind==='newCompany'){
+      title='새 회사 · 경영 프리셋';body=Expansion.presetsView(!firstCompany);
+    }else if(kind==='confirmCompany'){
+      if(!Object.hasOwn(Expansion.presets,id))return;
+      const p=Expansion.presets[id];title=p.name+' 시작 확인';
+      body='<p>'+p.desc+'</p><p>'+(firstCompany?'이 조건으로 새 회사를 시작합니다.':'현재 회사의 자동 저장을 새 회사로 교체합니다. 현재 성적표는 이전 기록에 남고 수동 저장은 유지됩니다.')+'</p>'+U.btn('새 회사 시작 확정','startCompany',id)+U.btn('다시 선택','newCompany','',false,false);
+    }else if(kind==='storyBook'){
       title='대표 인계 수첩';
-      body=state.story?Handover.handbook(state):'<p>현재 회사의 함대와 거점을 이어받아 AURA 인계를 시작합니다.</p>'+U.btn('현재 회사로 취임 인계 시작','storyEnroll');
+      body=(state.story?Handover.handbook(state):'<p>현재 회사의 함대와 거점을 이어받아 AURA 인계를 시작합니다.</p>'+U.btn('현재 회사로 취임 인계 시작','storyEnroll'))+Expansion.debtView(state);
       if(id==='firstShift'){
         const report=state.story.deliveries?'첫 화물 대금도 장부에 들어왔어요. 수첩 맨 위에 교역 보상도 챙겨 뒀어요.':'첫 화물 대금이 들어오면 이 수첩에 표시해 둘게요.';
         body='<section class="handover"><span class="dock-mini art-aura"></span><b>아우라 · 대표 비서</b><p>대표님 이름 옆에 마지막 도장을 찍었어요. '+report+' 다음 배는 어디로 보낼까요?</p></section>'+body;
@@ -171,6 +179,7 @@
       }
       if(!saveEnabled)body+='<div class="action-row">'+U.btn('현재 게임으로 자동 저장 재개','restoreAuto')+'</div>';
     }
+    if(kind==='reviewFriendly'||kind==='reviewHostile')body+=U.kv('통합 완료 후 영구 특전',Expansion.passives[id].desc);
     if(modal!==token)return;
     if(kind==='planet'&&Commerce.port(id))storyAction('OPEN_ORBITAL_MAP_OR_SELECT_PLANET');
     if(kind==='logs')storyAction('OPEN_PNL_OR_LOGS');
@@ -181,6 +190,7 @@
     if(!dialog.open)dialog.showModal();animationBatch=0;refreshAura();
   }
   function restoreCompany(loaded){
+    firstCompany=false;
     state=loaded;spinEnd=0;clock=0;playTime=0;map.pulses=[];map.transit=0;saveEnabled=true;
     nav('dashboard');
     if(state.dockPage!=='done')beginDock();
@@ -281,7 +291,19 @@
         case 'freightAccept':Freight.accept(state,id);changed(storyAction('DISPATCH_FIRST_SHIP')||'화물선 한 척을 계약 항로에 배정했습니다.');return;
         case 'pause':paused=!paused;render();return;
         case 'speed':speed=speed===4?1:speed*2;if(speed>1)storyAction('CHANGE_TIME_SPEED_ABOVE_1X');render();return;
-        case 'close':dialog.close();return;
+        case 'newCompany':await open('newCompany');return;
+        case 'selectPreset':await open('confirmCompany',id);return;
+        case 'startCompany':{
+          if(switchingCompany||modal?.kind!=='confirmCompany'||modal.id!==id)return;
+          const next=E.newGame(id);
+          if(!firstCompany)next.runArchive=[Expansion.score(state),...(state.runArchive||[])].slice(0,20);
+          switchingCompany=true;
+          try{await saveQueue;await LocalSave.write('auto',next);dialog.close();modal=null;restoreCompany(next);}
+          finally{switchingCompany=false;}
+          auto();return;
+        }
+        case 'repayDebt':Expansion.repay(state,(dialog.open?dialog:workspace).querySelector('#debt-payment').valueAsNumber);changed('부채를 상환했습니다.');return;
+        case 'close':if(firstCompany){await open('newCompany');return;}dialog.close();return;
         case 'routes':map.routes=!map.routes;b.setAttribute('aria-pressed',String(map.routes));return;
         case 'zoomIn':case 'zoomOut':map.zoom=Math.min(1.15,Math.max(.75,+(map.zoom+(a==='zoomIn'?.10:-.10)).toFixed(2)));return;
         case 'daily':case 'quarter':period=a==='daily'?'day':'quarter';render();return;
@@ -351,10 +373,11 @@
     }
     refreshAura();
   });
+  dialog.addEventListener('cancel',e=>{if(firstCompany)e.preventDefault();});
   dialog.addEventListener('close',()=>{if(!dialog.open){modal=null;refreshAura();}});
   function frame(now){
     const dt=Math.min(.25,Math.max(0,(now-last)/1000));last=now;
-    const sim=paused||dock.open||Handover.current(state)?.choices||modal||$('#account-dialog').open||document.hidden?0:dt*speed;
+    const sim=firstCompany||paused||dock.open||Handover.current(state)?.choices||modal||$('#account-dialog').open||document.hidden?0:dt*speed;
     playTime+=sim;clock+=sim;
     if(clock>=3){clock-=3;const priorScene=state.story?.scene;const row=E.step(state);if(priorScene==='tutorial_02'&&state.story.scene==='tutorial_03')notify('첫 운송선이 출항했습니다.');if(row){map.payout(row.net+row.research+row.marketing);auto();}render();}
     if(now-lastPaint>=32&&!document.hidden){
@@ -379,14 +402,17 @@
   document.querySelectorAll('[data-ico]').forEach(el=>{el.insertAdjacentHTML('afterbegin',U.icon(el.dataset.ico));if(el.textContent.trim())el.setAttribute('aria-label',el.textContent.trim());});
   document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=U.icon(el.dataset.icon));
   try{state=await LocalSave.read('auto');}catch{saveEnabled=false;}
-  if(!state)state=E.newGame();
+  if(!state){state=E.newGame();firstCompany=saveEnabled;}
   if(!saveEnabled){notify('자동 저장을 읽지 못했습니다. 불러오기에서 수동 슬롯을 확인하세요.');$('#saved-status').textContent='자동 저장 복구 필요';}
   window.desktopSaves?.onClosing(()=>save('auto'));
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&state)auto();last=performance.now();});
-  window.addEventListener('pagehide',()=>{if(!window.desktopSaves&&saveEnabled&&state)LocalSave.write('auto',state).catch(()=>{});});
+  window.addEventListener('pagehide',()=>{if(!firstCompany&&!switchingCompany&&!window.desktopSaves&&saveEnabled&&state)LocalSave.write('auto',state).catch(()=>{});});
   nav('dashboard');
   AccountUI.attach(()=>state.cash,()=>save('auto'));
-  if(state.dockPage!=='done'){
+  if(firstCompany){
+    if($('#account-dialog').open)$('#account-dialog').addEventListener('close',()=>open('newCompany'),{once:true});
+    else await open('newCompany');
+  }else if(state.dockPage!=='done'){
     if($('#account-dialog').open)$('#account-dialog').addEventListener('close',beginDock,{once:true});
     else beginDock();
   }

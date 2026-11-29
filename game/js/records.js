@@ -3,6 +3,9 @@ window.Records=(()=>{
   // Dates are the local release dates in Korea. Commit references identify milestones
   // within a release, including deployment work that did not change its version.
   const history=[
+    {version:'1.0.0',date:'2026-11-28',title:'경영 특전과 도전 프리셋',
+      updates:['8개 상장사 합병 특전, 세 가지 도전 스타트, 150종 수집 보너스와 전시 비행선 유람 매출, 경영 성적표와 이전 회사 기록을 추가했습니다.'],
+      development:[['기존 회사 호환','저장 version 1과 슬롯을 유지하며 합병·소장품에서 특전을 계산합니다. 기존 회사에는 경과일 추정과 시작 순자산 미상 표시를 적용합니다.'],['결산과 밸런스','통합 비용 18% 유지. 구조조정 부채 일 이자 0.15%, 경매 협상 환급 최대 10%, 습격 방어 최대 97%.']]},
     {version:'0.9.0',date:'2026-11-27',title:'자유 경영과 운영 난이도 조정',
       updates:['시작 현금을 100,000 CR로 조정하고, 항구의 튜토리얼 뒤에는 아홉 행성과 여덟 상장사를 자유롭게 운영하도록 변경했습니다.'],
       development:[['장기 운영','시설 수입과 건설비, 유지비, 상위 연구비 및 인수 통합 비용을 재조정했습니다. 이전 회사 자산과 첫 실습 진행도를 이어받습니다.']] },
@@ -45,7 +48,7 @@ window.Records=(()=>{
     if(!Object.hasOwn(sections,section))section='operations';
     const controls='<div class="record-controls" role="group" aria-label="기록 종류">'+Object.entries(sections).map(([id,name])=>
       '<button class="tab '+(section===id?'active':'')+'" data-act="recordSection" data-id="'+id+'" aria-pressed="'+(section===id)+'">'+name+'</button>').join('')+'</div>';
-    if(section==='operations')return controls+UI.logs(state.logs);
+    if(section==='operations')return controls+Expansion.scoreView(state)+Expansion.debtView(state)+UI.logs(state.logs);
     return controls+history.map((r,i)=>{
       const body=section==='updates'?'<ul>'+r.updates.map(note=>'<li>'+note+'</li>').join('')+'</ul>':
         r.development.map(([title,note,commit])=>'<section><h4>'+title+(commit?' <code>'+commit+'</code>':'')+'</h4><p>'+note+'</p></section>').join('');

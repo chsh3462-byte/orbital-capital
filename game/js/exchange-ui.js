@@ -59,21 +59,22 @@ window.ExchangeUI = (() => {
     if(read('routeQuote')){
       const from=read('routeFrom').value,to=read('routeTo').value,lines=readLines(doc);
       const count=lines.reduce((n,l)=>n+l.qty,0),grade=Number(read('routeGrade').value),guard=Number(read('routeGuard').value),limit=C.capacity(s,grade);
-      const gain=lines.reduce((n,l)=>n+l.qty*(C.quote(s,to,l.good).bid-C.quote(s,from,l.good).ask),0);
+      const sales=lines.reduce((n,l)=>n+l.qty*C.quote(s,to,l.good).bid,0);
+      const gain=Math.round(sales*(Expansion.preset(s)==='frontier'?1.25:1))-lines.reduce((n,l)=>n+l.qty*C.quote(s,from,l.good).ask,0);
       read('routeQuote').textContent=lines.length&&lines.every(l=>Number.isInteger(l.qty)&&l.qty>0)&&count<=limit&&from!==to?
-        '결산 2회에 1회 왕복 · 습격 '+Escort.risk(grade)+'% · 방어 성공 '+Escort.chance(guard)+'% · '+count+' / '+limit+'상자 · 현재 재고 반영 필요 자금 '+UI.money(C.loadingCost(s,{from,lines}))+' · 습격 피해 전 예상 매매손익 '+UI.money(gain)+' (도착 시세에 따라 변동)':'서로 다른 항구와 적재 한도 안의 수량을 선택하세요. 한도 '+limit+'상자';
+        '결산 2회에 1회 왕복 · 습격 '+Escort.risk(grade,s)+'% · 방어 성공 '+Escort.chance(guard,s)+'% · '+count+' / '+limit+'상자 · 현재 재고 반영 필요 자금 '+UI.money(C.loadingCost(s,{from,lines}))+' · 습격 피해 전 예상 매매손익 '+UI.money(gain)+' (도착 시세에 따라 변동)':'서로 다른 항구와 적재 한도 안의 수량을 선택하세요. 한도 '+limit+'상자';
     }else if(read('goodsQuote')){
       const n=read('goodsQty').valueAsNumber,q=C.quote(s,place,id);
       read('goodsQuote').textContent=Number.isInteger(n)&&n>=1&&n<=1000?'총 매수액 '+UI.money(q.ask*n)+' · 총 매도액 '+UI.money(q.bid*n):'1~1,000상자를 입력하세요.';
     }
   }
   function guardOptions(s,current=0){
-    return Escort.guards.map((name,i)=>[i,name+' · 방어 '+Escort.chance(i)+'%']).filter(([i])=>i===0||i===current||Escort.spare(s,i)>0);
+    return Escort.guards.map((name,i)=>[i,name+' · 방어 '+Escort.chance(i,s)+'%']).filter(([i])=>i===0||i===current||Escort.spare(s,i)>0);
   }
   function guardForm(s,id){
     const r=s.exchange.routes.find(route=>route.id===Number(id));
     if(!r||r.cargo)throw Error('선적 대기 중인 항로를 선택하세요.');
-    return UI.kv('항로',portName(r.from)+' → '+portName(r.to))+UI.kv('인도당 습격 확률',Escort.risk(r.grade)+'%')+select('routeGuard','배정할 경호',guardOptions(s,r.guard),r.guard)+UI.btn('경호 배정 확정','guardAssign',r.id);
+    return UI.kv('항로',portName(r.from)+' → '+portName(r.to))+UI.kv('인도당 습격 확률',Escort.risk(r.grade,s)+'%')+select('routeGuard','배정할 경호',guardOptions(s,r.guard),r.guard)+UI.btn('경호 배정 확정','guardAssign',r.id);
   }
   function personnel(s){
     const U=UI,h=s.hr,p=h.policy;

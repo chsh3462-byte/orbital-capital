@@ -89,7 +89,12 @@ window.Freeport=(()=>{
     lot.quiet++;lot.close=s.day+1;
     if(lot.quiet<2)return;
     const winner=lot.leader||'유찰';
-    if(winner==='player')s.leisure.owned.push(id);
+    if(winner==='player'){
+      // Snapshot entitlement before the newly won item changes collection milestones.
+      const refund=Math.floor(lot.current*Expansion.auctionRebate(s));
+      s.leisure.owned.push(id);
+      if(refund){s.cash+=refund;s.management.auctionIncome=(s.management.auctionIncome||0)+refund;Economy.note(s,'leisure','낙찰 협상 환급',refund.toLocaleString('ko-KR')+' CR');}
+    }
     a.history.unshift({day:s.day,id,winner,amount:lot.current,bid:lot.lastPlayer});a.history=a.history.slice(0,24);
     Economy.note(s,'leisure',Leisure.get(id).name+' 경매 종료',(winner==='player'?'자사 낙찰':winner)+' · '+lot.current.toLocaleString('ko-KR')+' CR');
     a.lot=nextLot(s,id);
@@ -132,7 +137,7 @@ window.Freeport=(()=>{
   }
   function lounge(s,view){
     const owned=s.leisure.owned.map(Leisure.get);
-    return '<section class="observatory"><div class="window-view"><div class="window-caption"><small>본사 주거 구역 · 라이라 전망창</small><h2>대표 전용 전망실</h2></div></div>'+exhibitWall(s)+'</section><div class="lounge-heading"><div><h2>개인 보관고 · '+owned.length+'점</h2><p>'+(owned.length?'소장품을 골라 전시하거나 보관고로 되돌릴 수 있습니다.':'자유항에서 인도받은 물품과 경매 낙찰품이 이곳에 도착합니다.')+'</p></div><button class="btn" data-nav="port">자오선 자유항 방문</button></div>'+shelf(s,owned,'lounge',view);
+    return Expansion.benefitsView(s)+'<section class="observatory"><div class="window-view"><div class="window-caption"><small>본사 주거 구역 · 라이라 전망창</small><h2>대표 전용 전망실</h2></div></div>'+exhibitWall(s)+'</section><div class="lounge-heading"><div><h2>개인 보관고 · '+owned.length+'점</h2><p>'+(owned.length?'소장품을 골라 전시하거나 보관고로 되돌릴 수 있습니다.':'자유항에서 인도받은 물품과 경매 낙찰품이 이곳에 도착합니다.')+'</p></div><button class="btn" data-nav="port">자오선 자유항 방문</button></div>'+shelf(s,owned,'lounge',view);
   }
   function auctionRoom(s){
     const a=s.leisure.auction,U=UI;
@@ -140,7 +145,7 @@ window.Freeport=(()=>{
     let body='<p class="empty">모든 위탁 유물이 개인 보관고에 인도되었습니다.</p>';
     if(a.lot){
       const lot=a.lot,i=Leisure.get(lot.id);
-      body='<section class="auction-lot"><div class="lot-picture">'+PixelArt.thumb(i.art,135)+'</div><div><small>현재 위탁품 · 초대제 호가 경매</small><h2>'+i.name+'</h2><p>'+i.origin+'</p>'+U.kv('감정가',U.money(i.price))+U.kv(lot.stage==='ready'?'제안 시작가':'현재 호가',U.money(lot.current||lot.start))+U.kv('최고 입찰자',lot.leader==='player'?'나':lot.leader||'없음')+U.btn(lot.stage==='ready'?'시작가 정하기':'경매석 입장','auctionBid',lot.id)+'</div></section>';
+      body=U.kv('낙찰 협상 환급',Math.round(Expansion.auctionRebate(s)*100)+'% · 낙찰 후 지급')+'<section class="auction-lot"><div class="lot-picture">'+PixelArt.thumb(i.art,135)+'</div><div><small>현재 위탁품 · 초대제 호가 경매</small><h2>'+i.name+'</h2><p>'+i.origin+'</p>'+U.kv('감정가',U.money(i.price))+U.kv(lot.stage==='ready'?'제안 시작가':'현재 호가',U.money(lot.current||lot.start))+U.kv('최고 입찰자',lot.leader==='player'?'나':lot.leader||'없음')+U.btn(lot.stage==='ready'?'시작가 정하기':'경매석 입장','auctionBid',lot.id)+'</div></section>';
     }
     const list=relics(),start=list.findIndex(i=>i.id===a.lot?.id);
     const upcoming=list.map((_,n)=>list[(start+1+n)%list.length]).filter(i=>i.id!==a.lot?.id&&!s.leisure.owned.includes(i.id)).slice(0,3);

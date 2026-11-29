@@ -9,7 +9,7 @@ window.Handover=(()=>{
   function valid(g){
     if(g===undefined)return true;
     const natural=n=>Number.isSafeInteger(n)&&n>=0;
-    return g&&(g.scene==='completed'||scenes.has(g.scene))&&[1,3].includes(g.baseFleet)&&natural(g.baseline)&&natural(g.deliveries)
+    return g&&(g.scene==='completed'||scenes.has(g.scene))&&[0,1,3].includes(g.baseFleet)&&natural(g.baseline)&&natural(g.deliveries)
       &&natural(g.points)&&g.points<=1&&natural(g.debt)&&Array.isArray(g.claimed)&&new Set(g.claimed).size===g.claimed.length
       &&g.claimed.every(id=>missions.some(m=>m.id===id));
   }

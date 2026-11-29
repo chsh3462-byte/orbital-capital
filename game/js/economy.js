@@ -9,7 +9,7 @@ window.Economy = (() => {
     s.logs.unshift({day:s.day,type,title,detail});
     if(s.logs.length>100) s.logs.pop();
   }
-  function newGame() {
+  function newGame(preset='free') {
     const s={story:Handover.initial(1),version:1,day:1,tick:0,cash:82000,seed:179839,rep:58,realized:0,expenses:{research:0,marketing:0},tech:{warp:0,cargo:0,core:0,ai:0,shield:0},ads:[],event:null,
       planets:D.planets.map(p=>({id:p.id,owner:p.owner,buildings:p.owner?['spaceport']:[]})),
       markets:D.rivals.map(r=>({id:r.id,price:r.price,prev:r.price,history:[r.price],shares:0,basis:0,acquired:false,weight:r.weight})),
@@ -24,11 +24,12 @@ window.Economy = (() => {
     for(const row of s.history)row.cash+=adjustment;
     s.cash=100000;
     Handover.attach(s,1);
+    Expansion.initialize(s,preset);
     return s;
   }
   function fleet(s){return (s.story?.baseFleet??3)+s.tech.ai+D.rivals.reduce((n,d)=>n+(s.markets.find(r=>r.id===d.id)?.acquired?(d.ships||0):0),0);}
   function tier(s){return Math.min(3,1+Math.floor(Object.values(s.tech).reduce((a,b)=>a+b,0)/3));}
-  function rep(s){return Math.min(100,s.rep+s.ads.reduce((a,b)=>a+D.campaigns.find(c=>c.id===b.id).rep,0));}
+  function rep(s){return Math.min(100,s.rep+Expansion.collection(s).rep+s.ads.reduce((a,b)=>a+D.campaigns.find(c=>c.id===b.id).rep,0));}
   function weights(s){
     const own=18+s.markets.filter(r=>r.acquired).reduce((a,r)=>a+r.weight,0)+Math.max(0,s.planets.filter(p=>p.owner==='player'&&!D.planets.find(d=>d.id===p.id).owner).length)*2+(rep(s)-58)*.08;
     const total=own+s.markets.filter(r=>!r.acquired).reduce((a,r)=>a+r.weight,0);
@@ -45,35 +46,39 @@ window.Economy = (() => {
     const owned=s.planets.filter(p=>p.owner==='player');
     const mult=1+s.ads.reduce((a,b)=>a+D.campaigns.find(c=>c.id===b.id).boost,0);
     const demand=s.markets.reduce((a,r)=>a+r.price/D.rivals.find(d=>d.id===r.id).price,0)/s.markets.length;
-    const trade=Math.round(regular*420*Math.max(.8,Math.min(1.2,demand))*(1+s.tech.warp*.18)*(1+s.tech.cargo*.22)*(s.event?.id==='boom'?1.35:1)*mult);
+    const trade=Math.round(regular*420*Math.max(.8,Math.min(1.2,demand))*(1+s.tech.warp*.18)*(1+s.tech.cargo*.22)*(s.event?.id==='boom'?1.35:1)*mult*(1+Expansion.bonus(s,'trade')));
     const facility=Math.round(owned.flatMap(p=>p.buildings).reduce((a,id)=>a+D.facilities.find(f=>f.id===id).income,0)*(1+s.tech.core*.25)*(s.event?.id==='breakthrough'?1.30:1)*mult);
-    const dividend=s.markets.reduce((a,r)=>a+(r.acquired?0:Math.floor(r.shares*r.price*.002)),0);
+    const dividend=s.markets.reduce((a,r)=>a+dividendFor(s,r),0);
     const discount=Handover.has(s,'mission_second_outpost')?Math.round(s.exchange.routes.length*480*.05):0;
-    const fleetCost=fleet(s)*480-discount,landCost=owned.reduce((a,p)=>a+300+340*p.buildings.length,0);
+    const fleetCost=Math.max(0,Math.round(fleet(s)*480*(1-Expansion.bonus(s,'fleet')))-discount),landCost=owned.reduce((a,p)=>a+300+340*p.buildings.length,0);
     const risk=s.event?.id==='risk'?Math.round(trade*.4*(1-s.tech.shield*.25)):0;
     const {research,marketing}=s.expenses;
     const contract=Freight.payment(s);
     const goodsSales=s.exchange.sales,goodsCost=s.exchange.costs,wages=Staff.payroll(s)+Escort.payroll(s);
-    const revenue=trade+facility+dividend+contract+goodsSales,cost=fleetCost+landCost+risk+research+marketing+goodsCost+wages;
-    return {goodsSales,goodsCost,wages,trade,contract,facility,dividend,fleetCost,landCost,risk,research,marketing,revenue,cost,net:revenue-cost};
+    const cruise=Expansion.collection(s).cruise,auctionIncome=s.management?.auctionIncome||0,interest=Expansion.interest(s);
+    const revenue=trade+facility+dividend+contract+goodsSales+cruise+auctionIncome,cost=fleetCost+landCost+risk+research+marketing+goodsCost+wages+interest;
+    return {goodsSales,goodsCost,wages,trade,contract,facility,dividend,cruise,auctionIncome,interest,fleetCost,landCost,risk,research,marketing,revenue,cost,net:revenue-cost};
   }
+  function dividendFor(s,r){return r.acquired?0:Math.floor(r.shares*r.price*.002*(1+Expansion.bonus(s,'dividend')+(Expansion.preset(s)==='broker'?.20:0)));}
   function settle(s,live=true){
     const regular=Commerce.freeShips(s);
     if(live)Commerce.departures(s);
     if(live && s.story?.debt)s.story.debt+=20;
     const f=forecast(s,regular);
+    if(live&&s.management)s.management.debt+=f.interest;
     // The R&D and advertising invoices have already reduced cash at purchase.
-    const available=s.cash+f.net+f.research+f.marketing-f.goodsSales+f.goodsCost-s.exchange.arrears;
+    const available=s.cash+f.net+f.research+f.marketing+f.interest-f.goodsSales+f.goodsCost-f.auctionIncome-s.exchange.arrears;
     s.exchange.arrears=Math.max(0,-available);
     s.cash=Math.max(0,available);
     s.exchange.sales=0;s.exchange.costs=0;s.expenses={research:0,marketing:0};
+    if(s.management)s.management.auctionIncome=0;
     if(f.contract)Freight.complete(s);
     if(s.day%4===0&&s.rep<78)s.rep++;
     const row={day:s.day,...f,cash:s.cash,share:weights(s).player,rep:rep(s)};
     s.history.push(row);if(s.history.length>180)s.history.shift();
     if(s.day%90===0){
       const rows=s.history.slice(-90);
-      const totals=Object.fromEntries(['revenue','goodsSales','goodsCost','wages','trade','contract','facility','dividend','cost','net','fleetCost','landCost','risk','research','marketing'].map(k=>[k,sum(rows,k)]));
+      const totals=Object.fromEntries(['revenue','goodsSales','goodsCost','wages','trade','contract','facility','dividend','cruise','auctionIncome','interest','cost','net','fleetCost','landCost','risk','research','marketing'].map(k=>[k,sum(rows,k)]));
       s.quarters.push({q:s.day/90,...totals,share:row.share,rep:row.rep});
       note(s,'finance','분기 결산 완료','Q'+s.day/90);
     }
@@ -107,7 +112,7 @@ window.Economy = (() => {
   function charge(s,amount){if(s.cash<amount)throw Error('보유 자금이 부족합니다.');s.cash-=amount;}
   function researchCost(s,id){
     const next=s.tech[id]+1;
-    return D.techs.find(t=>t.id===id).cost*next*(next+1)/2;
+    return Math.ceil(D.techs.find(t=>t.id===id).cost*next*(next+1)/2*(1-Expansion.bonus(s,'research')));
   }
   function research(s,id,usePoint=false){
     const t=D.techs.find(t=>t.id===id);if(!t||s.tech[id]>=MAX)throw Error('최종 연구 단계입니다.');
@@ -153,7 +158,8 @@ window.Economy = (() => {
     const cost=mergerCost(r,hostile);charge(s,cost);
     const assets=s.planets.filter(p=>p.owner===id);for(const p of assets)p.owner='player';
     s.mergers.push({id,day:s.day,cost,hostile});r.acquired=true;r.shares=0;r.basis=0;
+    note(s,'system',id+' 영구 경영 특전 활성화',Expansion.passives[id].desc);
     note(s,'market',id+' 합병 완료','행성 '+assets.length+'개 편입'+(D.rivals.find(d=>d.id===id).ships?' · 화물선 '+D.rivals.find(d=>d.id===id).ships+'척 편입':''));
   }
-  return {newGame,step,forecast,weights,rep,tier,fleet,research,advertise,buyLand,build,trade,merge,mergerCost,integrationCost,researchCost,sum,charge,note};
+  return {newGame,step,forecast,weights,rep,tier,fleet,research,advertise,buyLand,build,trade,merge,mergerCost,integrationCost,researchCost,dividendFor,sum,charge,note};
 })();

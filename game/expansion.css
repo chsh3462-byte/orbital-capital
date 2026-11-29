@@ -1,0 +1,6 @@
+.score-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;padding:18px}
+.score-metrics>div{border:1px solid var(--line);border-radius:8px;padding:14px}
+.score-metrics span{display:block;font-size:14px;line-height:1.5;color:var(--muted)}
+.score-metrics strong{display:block;font-size:18px;line-height:1.6;margin-top:6px;overflow-wrap:anywhere}
+#management-benefits{margin-bottom:20px}
+#management-benefits details{margin-top:12px}

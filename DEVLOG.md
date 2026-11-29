@@ -1,5 +1,12 @@
 # v1.0 콘텐츠 확장 개발 로그
 
+## 2026-11-29 · GitHub 업로드 및 웹 배포 완료
+
+- 구현 커밋: [`b905cdf`](https://github.com/chsh3462-byte/orbital-capital/commit/b905cdfc316c62e46f11696a2f55217944ace021).
+- GitHub Actions의 회귀 검사·패키징·Pages 배포가 모두 성공했습니다: [배포 실행 #46260599750](https://github.com/chsh3462-byte/orbital-capital/actions/runs/46260599750).
+- [브라우저판 v1.0](https://chsh3462-byte.github.io/orbital-capital/)에서 기존 저장을 이어가거나 새 회사의 도전 프리셋을 선택할 수 있습니다.
+- 이번 요청의 네 항목 구현과 검증을 완료했습니다. Windows 배포 바이너리는 새로 빌드하지 않았습니다.
+
 ## 2026-11-29 · 구현 및 로컬 검증 완료 / 업로드 준비
 
 - 네 가지 요청 구현 완료. 핵심 코드·계산식·상한·세이브 정책을 `V1_BALANCE.md`에 정리했습니다.

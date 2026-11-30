@@ -42,6 +42,45 @@ function through(s,day){while(s.day<day)advance(s);}
   assert.equal(M.phase(clone(pending)).id,'tight');
   console.log('PASS veteran D72 save, original chapter 4, same-day markets, three paid commissions and next circuit.');
 }
+{
+  const D=w.GameData,s=E.newGame();
+  s.day=199;
+  const old=clone(s);old.day=240;
+  assert.equal(C.availableGoods(s).length,9);
+  assert.throws(()=>C.trade(s,'sable','coil',1,true));
+  assert.throws(()=>C.schedule(s,'nereid','brine',[{good:'tea',qty:1}]));
+  assert.throws(()=>E.trade(s,'VGT',1,true));
+  assert.throws(()=>E.buyLand(s,'rill'));
+  assert.throws(()=>C.charter(s));
+  advance(s);assert.equal(s.day,200);
+  assert.equal(s.planets.length,15);assert.equal(s.markets.length,11);assert.equal(C.availableGoods(s).length,18);
+  const migrated=clone(old);
+  assert.equal(migrated.cash,old.cash);assert.equal(migrated.planets.length,15);assert.equal(migrated.markets.length,11);
+  assert.equal(JSON.stringify(clone(migrated)),JSON.stringify(migrated));
+  const damaged=clone(s);damaged.planets.pop();assert.throws(()=>clone(damaged));
+  s.cash=1e8;
+  E.trade(s,'VGT',3,true);const fleet=E.fleet(s);
+  E.merge(s,'VGT',true);assert.equal(E.fleet(s),fleet+2);
+  assert.equal(s.planets.find(p=>p.id==='sable').owner,'player');
+  E.buyLand(s,'rill');E.build(s,'rill','spaceport');
+  C.schedule(s,'sable','opal',[{good:'coil',qty:1}]);
+  const r=s.exchange.routes[0],funds=s.cash,cost=C.quote(s,'sable','coil').ask+500;
+  C.departures(s);assert.equal(funds-s.cash,cost);assert.equal(r.cargo.cost,cost);
+  const resumed=clone(s);C.departures(resumed);assert.equal(resumed.exchange.routes[0].trips,0);
+  C.departures(resumed);assert.equal(resumed.exchange.routes[0].trips,1);
+  C.register(s);const before=s.cash;C.charter(s);assert.equal(before-s.cash,90000);assert.throws(()=>C.charter(s));
+  assert.equal(C.gateFee(r,clone(s)),200);assert.equal(C.salesFactor(r,s),1.10);
+  assert.equal(C.gateFee({from:'sable',to:'brine'},s),0);
+  for(const level of ['crisis','siege']){
+    const normal=E.newGame(),hard=E.newGame('free','classic',level),d=D.difficulties[level];
+    assert.equal(E.forecast(hard).fleetCost,Math.round(E.forecast(normal).fleetCost*d.upkeep/100));
+    assert.equal(G.risk(1,hard)-G.risk(1,normal),d.risk);
+    assert.equal(E.researchCost(hard,'warp'),Math.ceil(E.researchCost(normal,'warp')*d.research/100));
+    E.raiseDifficulty(normal,level);assert.equal(clone(normal).difficulty,level);
+    assert.throws(()=>E.raiseDifficulty(normal,'standard'));
+  }
+  console.log('PASS D199 gate lock, D200 opening, D240 migration, new markets and ownership, gate cost/transit, charter and two difficulty levels.');
+}
 function settleLot(s){
   const lot=s.leisure.auction.lot;
   for(let n=0;n<300&&s.leisure.auction.lot===lot;n++)F.round(s,lot.id);
@@ -91,7 +130,7 @@ function settleLot(s){
   assert.ok(bargains>30&&bargains<90);assert.ok(distressed>30&&distressed<90);
   through(s,61);ref.day=61;assert.equal(M.phase(s).id,'conflict');
   assert.equal(G.risk(4,s)-G.risk(4,ref),10);
-  for(const good of C.goods){
+  for(const good of C.availableGoods(s)){
     for(const port of [good.origin,good.hub]){
       const q=C.quote(s,port,good.id),plain=C.quote(ref,port,good.id);
       const boosted=['gear','sensor','essence'].includes(good.id)&&port===good.hub;

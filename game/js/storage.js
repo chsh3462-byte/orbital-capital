@@ -11,7 +11,7 @@ window.LocalSave = (() => {
     try{
       if(s.version===1&&s.exchange===undefined){
         s.exchange=Commerce.initial();
-        for(const d of D.rivals.filter(r=>r.ships)){
+        for(const d of D.rivals.filter(r=>r.ships&&!r.galaxy)){
           if(!s.markets.some(r=>r.id===d.id))s.markets.push({id:d.id,price:d.price,prev:d.price,history:[d.price],shares:0,basis:0,acquired:false,weight:d.weight});
         }
       }
@@ -44,21 +44,22 @@ window.LocalSave = (() => {
         }
       }
       if(s.version===1){
+        D.openGate(s);
         Expansion.migrate(s);
         if(s.cycleSince===undefined)s.cycleSince=1;
         if(s.marketRules===undefined)s.marketRules='classic';
         if(s.security.bounty===undefined)s.security.bounty=0;
       }
-      const valid=['classic','cycle'].includes(s.marketRules)&&integer(s.cycleSince,1,s.day+30)&&(s.cycleSince<=s.day||s.cycleSince%30===1)&&
+      const valid=(s.day>=D.gateDay?s.deepSpace===1:s.deepSpace===undefined)&&(s.difficulty===undefined||Object.hasOwn(D.difficulties,s.difficulty))&&['classic','cycle'].includes(s.marketRules)&&integer(s.cycleSince,1,s.day+30)&&(s.cycleSince<=s.day||s.cycleSince%30===1)&&
         (s.sectorVeteran===undefined||s.sectorVeteran===true)&&(s.sectorDeliveries===undefined||integer(s.sectorDeliveries))&&integer(s.security.bounty)&&Expansion.valid(s)&&DockStory.valid(s.dockPage)&&Handover.valid(s.story)&&s.version===1&&integer(s.day,1)&&integer(s.tick,0,3)&&integer(s.cash)&&integer(s.seed,0,4294967295)&&finite(s.rep,0,100)&&Number.isSafeInteger(s.realized)
-        &&s.frontier===1&&integer(s.dealSerial)&&Escort.valid(s)&&Staff.valid(s.hr)&&Commerce.valid(s.exchange)&&Commerce.freeShips(s)>=0&&Freight.valid(s.freight,s.day,s)&&integer(s.expenses.research)&&integer(s.expenses.marketing)&&Leisure.valid(s.leisure)
+        &&s.frontier===1&&integer(s.dealSerial)&&Escort.valid(s)&&Staff.valid(s.hr)&&Commerce.valid(s.exchange,s)&&Commerce.freeShips(s)>=0&&Freight.valid(s.freight,s.day,s)&&integer(s.expenses.research)&&integer(s.expenses.marketing)&&Leisure.valid(s.leisure)
         &&Object.keys(s.tech).length===D.techs.length&&D.techs.every(t=>integer(s.tech[t.id],0,3))
         &&items(s.ads,a=>D.campaigns.some(c=>c.id===a.id&&integer(a.left,1,c.days)),3)&&unique(s.ads,a=>a.id)
         &&(s.event===null||D.events.some(e=>e.id===s.event.id&&integer(s.event.left,1,e.days)))
-        &&keySet(s.planets,D.planets)&&s.planets.every(p=>(p.owner===null||p.owner==='player'||D.rivals.some(r=>r.id===p.owner))&&items(p.buildings,id=>D.facilities.some(f=>f.id===id),4)&&unique(p.buildings,x=>x))
-        &&keySet(s.markets,D.rivals)&&s.markets.every(r=>integer(r.price,1)&&integer(r.prev,1)&&integer(r.shares,0,100)&&integer(r.basis)&&typeof r.acquired==='boolean'&&finite(r.weight,1)&&items(r.history,v=>integer(v,1),64)&&r.history.length>0)
+        &&keySet(s.planets,D.available(D.planets,s.day))&&s.planets.every(p=>(p.owner===null||p.owner==='player'||s.markets.some(r=>r.id===p.owner))&&items(p.buildings,id=>D.facilities.some(f=>f.id===id),4)&&unique(p.buildings,x=>x))
+        &&keySet(s.markets,D.available(D.rivals,s.day))&&s.markets.every(r=>integer(r.price,1)&&integer(r.prev,1)&&integer(r.shares,0,100)&&integer(r.basis)&&typeof r.acquired==='boolean'&&finite(r.weight,1)&&items(r.history,v=>integer(v,1),64)&&r.history.length>0)
         &&items(s.logs,l=>integer(l.day,1)&&str(l.title)&&str(l.detail)&&str(l.type),100)
-        &&items(s.mergers,m=>D.rivals.some(r=>r.id===m.id)&&integer(m.day,1)&&integer(m.cost)&&typeof m.hostile==='boolean',D.rivals.length)&&unique(s.mergers,m=>m.id)
+        &&items(s.mergers,m=>s.markets.some(r=>r.id===m.id)&&integer(m.day,1)&&integer(m.cost)&&typeof m.hostile==='boolean',D.rivals.length)&&unique(s.mergers,m=>m.id)
         &&s.markets.every(r=>r.acquired===s.mergers.some(m=>m.id===r.id)&&(!r.acquired||(r.shares===0&&!s.planets.some(p=>p.owner===r.id))))
         &&items(s.history,h=>['day','cash','trade','facility','dividend','fleetCost','landCost','risk','revenue','cost','share','rep'].every(k=>finite(h[k]))&&Number.isSafeInteger(h.net)&&['marketing','research','contract','goodsSales','goodsCost','wages','cruise','auctionIncome','bounty','interest'].every(k=>h[k]===undefined||integer(h[k])),180)&&s.history.length>0
         &&items(s.quarters,q=>['q','revenue','cost'].every(k=>integer(q[k]))&&Number.isSafeInteger(q.net)&&['trade','facility','dividend','fleetCost','landCost','risk','research','marketing','contract','goodsSales','goodsCost','wages','cruise','auctionIncome','bounty','interest','share','rep'].every(k=>q[k]===undefined||finite(q[k])));

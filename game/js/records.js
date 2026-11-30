@@ -3,6 +3,9 @@ window.Records=(()=>{
   // Dates are the local release dates in Korea. Commit references identify milestones
   // within a release, including deployment work that did not change its version.
   const history=[
+    {version:'1.3.0',date:'2026-11-30',title:'200일의 은하 관문',
+      updates:['D200에 베스퍼·프리즘, 6개 행성, 9개 신규 품목과 항성간 상장사 3곳이 열립니다. 관제실 지도에서 은하를 전환하세요.','은하 간 자동 운항은 한 번 더 결산하고 선적 때 관문료를 냅니다. 전문 운송사는 항성간 면허로 통행료를 낮추고 매각 수익을 올릴 수 있습니다.','새 회사에서 위기 경영·극한 봉쇄를 선택하거나 국면 배지에서 기존 회사의 난도를 올릴 수 있습니다.'],
+      development:[['기존 회사 편입','D199 결산과 D200 이후 저장 읽기가 같은 관문 개통 코드를 사용합니다. 항구·주식·진행 중 운송은 저장 버전 1로 이어집니다.']]},
     {version:'1.2.1',date:'2026-11-30',title:'완주 기업 특별 운송',
       updates:['완주 세이브로 이어하면 관제실에 특별 운송 계약이 열립니다. 세 의뢰를 차례로 인도하고 같은 회사로 다시 순회할 수 있습니다.','고정 시장이나 편입 대기 중인 회사도 오늘부터 변동 시장을 적용할 수 있습니다.'],
       development:[['기존 회사 복원','예전 4장 도달 기록과 현재의 합병·거점·연구·수집·수첩 실적을 읽어 자격을 판정합니다. 특별 운임은 인도일에 한 번 결산합니다.']]},

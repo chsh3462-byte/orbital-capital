@@ -1,6 +1,10 @@
 'use strict';
 (async()=>{
   const D=GameData,E=Economy,U=UI,P=PixelArt,$=q=>document.querySelector(q);
+  function difficultyOptions(ids){return ids.map(id=>{
+    const d=D.difficulties[id];
+    return '<option value="'+id+'">'+d.name+' · 유지비 +'+(d.upkeep-100)+'% / 습격 +'+d.risk+'%p / 연구비 +'+(d.research-100)+'%</option>';
+  }).join('');}
   let state,page='dashboard',period='day',speed=1,paused=false,clock=0,playTime=0,last=performance.now(),modal=null;
   let saveEnabled=true,toastTimer,animationBatch=0,lastPaint=-1,saveQueue=Promise.resolve();
   let frameRunning=false,switchingCompany=false,slots=[],openAccount;
@@ -125,6 +129,15 @@
     $('#pause').innerHTML=U.icon(paused?'play':'pause');$('#pause').setAttribute('aria-label',paused?'진행 재개':'일시정지');
     $('#speed').textContent=speed+'×';$('#map-live').textContent=paused?'일시정지':'실시간';
     if(page==='dashboard'){
+      const unlocked=state.day>=D.gateDay;
+      for(const b of document.querySelectorAll('[data-act="galaxy"]')){
+        b.disabled=b.dataset.id!=='astra'&&!unlocked;b.setAttribute('aria-pressed',String(map.galaxy===b.dataset.id));
+      }
+      $('#gate-status').textContent=unlocked?'은하 관문 개통 · 항성간 상장사 3곳':'D200 개통 · '+(D.gateDay-state.day)+'일 남음';
+      $('#map-system').textContent=map.galaxy.toUpperCase()+' SYSTEM';
+      $('#map-sector').textContent=map.galaxy==='astra'?'SECTOR 07':'은하 관문';
+      $('#galaxy').setAttribute('aria-label',D.galaxies[map.galaxy]+' 은하 무역 지도');
+      $('.map-legend b').textContent=map.visible.filter(p=>p.id!=='hq').length+'개 행성';
       $('#ticker-list').innerHTML=U.tickers(state);$('#fleet').innerHTML=U.fleet(state);$('#logs').innerHTML=U.logs(state.logs.slice(0,4));$('#breakdown').innerHTML=U.bars(state);
       $('#management-benefits').innerHTML=Freight.veteranPanel(state)+Expansion.benefitsView(state);
     }else if(page==='port')workspace.innerHTML=Freeport.port(state,venue,currentShelf());
@@ -150,6 +163,9 @@
     }else if(kind==='marketPhase'){
       title='섹터 07 · '+MarketCycle.label(state);
       body=U.kv('현재 보정',MarketCycle.phase(state).detail)+U.kv('시장 방어',MarketCycle.defenseLabel(state))+'<p class="hint">변동 시장은 달력 기준 30일마다 평온 → 긴축 → 분쟁 순으로 전환합니다. 재무제표는 90일 단위로 집계합니다.</p>';
+      const ranks=Object.keys(D.difficulties),higher=ranks.slice(ranks.indexOf(state.difficulty||'standard')+1);
+      body+=U.kv('경영 난도',D.difficulty(state).name);
+      if(higher.length)body+='<label class="field">현재 회사의 난도 상향 (계속 적용)<select id="raise-difficulty">'+difficultyOptions(higher)+'</select></label>'+U.btn('선택한 난도로 상향','raiseDifficulty');
       if(!MarketCycle.live(state)){
         const today=MarketCycle.phase({...state,marketRules:'cycle',cycleSince:state.day});
         body+=U.kv('지금 적용할 국면',today.name+' · '+today.detail)+'<p>선택하면 오늘부터 이 회사에 변동 시장 규칙을 계속 적용합니다. 보유 자산과 기존 결산 기록은 이어집니다.</p>'+U.btn('오늘부터 변동 시장 적용','activateMarket');
@@ -163,6 +179,7 @@
       const p=Expansion.presets[id];title=p.name+' 시작 확인';
       const [automatic,manual]=slots;
       body='<p>'+p.desc+'</p>'+U.kv('새 회사 저장 위치','자동 슬롯 · '+TitleScreen.describe(automatic))+U.kv('수동 슬롯',TitleScreen.describe(manual))+'<label class="field">시장 규칙<select id="market-rules"><option value="cycle">v1.1 변동 시장 · 30일 국면과 시장 방어</option><option value="classic">v1.0 고정 시장 · 기존 손익 재현</option></select></label>';
+      body+='<label class="field">경영 난도<select id="start-difficulty">'+difficultyOptions(Object.keys(D.difficulties))+'</select></label>';
       if(automatic.saved&&manual.status==='empty')body+='<label class="field"><span><input id="preserve-auto" type="checkbox" checked> 기존 자동 기록을 빈 수동 슬롯에 보관</span></label>';
       if(automatic.status!=='empty')body+='<label class="field"><span><input id="replace-auto" type="checkbox"> 기존 자동 슬롯을 새 회사로 교체합니다.</span></label>';
       body+=U.btn('새 회사 시작 확정','startCompany',id,automatic.status!=='empty')+U.btn('다시 선택','newCompany','',false,false);
@@ -231,7 +248,7 @@
     last=performance.now();
     if(!frameRunning){frameRunning=true;requestAnimationFrame(frame);}
     $('#title-message').textContent='';
-    state=loaded;spinEnd=0;clock=0;playTime=0;map.pulses=[];map.transit=0;saveEnabled=true;
+    map.setGalaxy('astra');exchangePort='nereid';state=loaded;spinEnd=0;clock=0;playTime=0;map.pulses=[];map.transit=0;saveEnabled=true;
     nav('dashboard');
     if(state.dockPage!=='done')beginDock();
   }
@@ -265,6 +282,10 @@
           try{await continueSlot('manual');}finally{switchingCompany=false;}
           return;
         case 'activateMarket':if(modal?.kind==='marketPhase'){MarketCycle.activateToday(state);changed();}return;
+        case 'galaxy':
+          if(Object.hasOwn(D.galaxies,id)&&(id==='astra'||state.day>=D.gateDay)){map.setGalaxy(id);render();}return;
+        case 'raiseDifficulty':
+          if(modal?.kind==='marketPhase'){E.raiseDifficulty(state,$('#raise-difficulty').value);changed();}return;
         case 'enrollMarket':if(modal?.kind==='marketPhase'){MarketCycle.enroll(state);changed();}return;
         case 'marketPhase':await open('marketPhase');return;
         case 'auraExchange':nav('exchange');return;
@@ -281,7 +302,7 @@
           nav('dashboard');auto();beginDock();return;
         case 'storyTarget':{
           const step=Handover.current(state)?.step;
-          if(step===1){nav('dashboard');map.buttons.nereid.focus();$('#orbital-trade-map').scrollIntoView({block:'center'});}
+          if(step===1){map.setGalaxy('astra');nav('dashboard');map.buttons.nereid.focus();$('#orbital-trade-map').scrollIntoView({block:'center'});}
           if(step===2){
             if(state.freight){nav('freight');notify('계약 화물이 인도되면 다음 항로를 지정하세요.');}
             else if(Commerce.freeShips(state)>0){exchangePort='nereid';await open('routeSetup','tea');}
@@ -326,7 +347,7 @@
           await open('logs',id);
           dialog.querySelector('[data-act="recordSection"][aria-pressed="true"]').focus({preventScroll:true});
           return;
-        case 'exchangePort':case 'openMarket':if(Commerce.port(id)){exchangePort=id;nav('exchange');}return;
+        case 'exchangePort':case 'openMarket':if(state.planets.some(p=>p.id===id)){exchangePort=id;nav('exchange');}return;
         case 'goodsOrder':case 'routeSetup':case 'hrSetup':case 'guardSetup':await open(a,id);return;
         case 'goodsBuy':case 'goodsSell':{
           const qty=$('#goodsQty').valueAsNumber,buy=a==='goodsBuy';
@@ -341,6 +362,7 @@
         case 'guardHire':Escort.hire(state,Number(id));break;
         case 'guardRelease':Escort.release(state,Number(id));changed('대기 경호 계약을 해약했습니다.');return;
         case 'guardAssign':Escort.assign(state,state.exchange.routes.find(r=>r.id===Number(id)),Number($('#routeGuard').value));dialog.close();modal=null;changed('경호 배정을 변경했습니다.');return;
+        case 'charterCarrier':Commerce.charter(state);break;
         case 'registerCarrier':Commerce.register(state);break;
         case 'routeStart':
           Commerce.schedule(state,$('#routeFrom').value,$('#routeTo').value,ExchangeUI.readLines(document),Number($('#routeGrade').value),Number($('#routeGuard').value));
@@ -358,7 +380,7 @@
         case 'startCompany':{
           if(switchingCompany||modal?.kind!=='confirmCompany'||modal.id!==id)return;
           if(slots[0].status!=='empty'&&!$('#replace-auto')?.checked)return;
-          const next=E.newGame(id,$('#market-rules').value);
+          const next=E.newGame(id,$('#market-rules').value,$('#start-difficulty').value);
           const backup=$('#preserve-auto')?.checked;
           const prior=playing()?state:slots[0].saved;
           if(prior)next.runArchive=[Expansion.score(prior),...(prior.runArchive||[])].slice(0,20);

@@ -23,7 +23,7 @@ window.Aura = (() => {
         const lines=ExchangeUI.readLines(document),capacity=Commerce.capacity(state,Number(document.getElementById('routeGrade').value));
         if(from.value===to.value)return say('두 칸에 같은 항구가 적혀 있어요. 매각 항구를 다른 행성으로 골라 볼까요?','concern');
         if(!lines.length||lines.some(l=>!Number.isInteger(l.qty)||l.qty<1)||lines.reduce((n,l)=>n+l.qty,0)>capacity)return say('이 배에는 '+capacity+'상자까지 실을 수 있어요. 선적 목록에서 수량을 조정해 주세요.','concern');
-        if(Commerce.loadingCost(state,{from:from.value,lines})>state.cash)return say('이만큼 실으려면 선적 자금이 모자라요. 상자를 조금 줄이면 출항할 수 있어요.','concern');
+        if(Commerce.loadingCost(state,{from:from.value,to:to.value,lines})>state.cash)return say('이만큼 실으려면 선적 자금이 모자라요. 상자를 조금 줄이면 출항할 수 있어요.','concern');
       }
       return say('매입 항구와 매각 항구를 확인해요. 예상 손익이 괜찮으면 아래의 ‘반복 운항 시작’을 눌러 주세요.','think');
     }

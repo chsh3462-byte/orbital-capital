@@ -11,7 +11,7 @@ window.Freight = (() => {
     {id:'beacon',cargo:'외곽 항로 등대',client:'변경 항로 조합',to:'에이르',days:9,fee:78000,art:'luxClock',note:'외곽 등대의 마지막 조립체를 운송하세요. 인도하면 다음 순회 운송이 시작됩니다.'}
   ];
   function qualified(s){
-    return s.sectorVeteran===true||s.sectorDeliveries>0||s.mergers.length===GameData.rivals.length||
+    return s.sectorVeteran===true||s.sectorDeliveries>0||GameData.rivals.filter(r=>!r.galaxy).every(r=>s.mergers.some(m=>m.id===r.id))||
       s.planets.filter(p=>p.owner==='player').length>=6||Object.values(s.tech).every(n=>n===3)||
       HandoverScript.missions.every(m=>Handover.has(s,m.id))||
       (s.leisure.owned.length>=50&&Expansion.collection(s).relics>=50);

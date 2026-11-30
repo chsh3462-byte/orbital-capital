@@ -70,15 +70,22 @@ window.PixelArt=(()=>{
   class StarMap{
     constructor(canvas,labels,select){
       this.canvas=canvas;this.ctx=canvas.getContext('2d');this.labels=labels;this.zoom=1;this.routes=true;this.pulses=[];this.transit=0;
-      this.buttons={};
+      this.buttons={};this.galaxy=null;
       for(const p of nodes){
         const b=document.createElement('button');b.className='node-label'+(p.id==='hq'?' hq-tag':'');
         b.textContent=p.name;b.addEventListener('click',()=>select(p.id));labels.append(b);this.buttons[p.id]=b;
       }
+      this.setGalaxy('astra');
       canvas.addEventListener('click',e=>{
         const rect=canvas.getBoundingClientRect(),x=(e.clientX-rect.left)*this.w/rect.width,y=(e.clientY-rect.top)*this.h/rect.height;
-        for(const p of [...nodes].reverse()){const a=this.point(p);if(Math.hypot(a.x-x,a.y-y)<(p.id==='hq'?42:24)*this.zoom){select(p.id);break;}}
+        for(const p of [...this.visible].reverse()){const a=this.point(p);if(Math.hypot(a.x-x,a.y-y)<(p.id==='hq'?42:24)*this.zoom){select(p.id);break;}}
       });
+    }
+    setGalaxy(id){
+      if(id===this.galaxy)return;
+      this.galaxy=id;
+      this.visible=nodes.filter(p=>(p.galaxy||'astra')===id);
+      for(const p of nodes)this.buttons[p.id].hidden=!this.visible.includes(p);
     }
     point(p){return {x:((p.x-.5)*this.zoom+.5)*this.w,y:((p.y-.5)*this.zoom+.5)*this.h};}
     payout(net){this.pulses.push({t:this.time||0,net});}
@@ -90,7 +97,7 @@ window.PixelArt=(()=>{
       ctx.imageSmoothingEnabled=false;ctx.drawImage(this.bg,0,0);
       ctx.lineWidth=1;
       const home=this.point(HQ),routes=[];
-      GameData.planets.forEach((p,i)=>{
+      this.visible.filter(p=>p!==HQ).forEach((p,i)=>{
         const dest=this.point(p),middle={x:(home.x+dest.x)/2+(i%2?8:-12),y:(home.y+dest.y)/2-(i%2?17:-11)};
         const at=u=>({x:(1-u)**2*home.x+2*u*(1-u)*middle.x+u*u*dest.x,y:(1-u)**2*home.y+2*u*(1-u)*middle.y+u*u*dest.y});
         routes.push(at);
@@ -99,7 +106,8 @@ window.PixelArt=(()=>{
         }
       });
       ctx.strokeStyle='#396d76';ctx.setLineDash([2,5]);ctx.beginPath();ctx.ellipse(home.x,home.y+2,58*this.zoom,19*this.zoom,-.12,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
-      for(const p of nodes){
+      if(this.galaxy!=='astra')sprite(ctx,'ex-gate-arch',home.x,home.y,62*this.zoom,t);
+      for(const p of this.visible){
         const a=this.point(p),isHQ=p.id==='hq',width=(isHQ?106:p.id==='lyra'?59:p.id==='orion'?44:41)*this.zoom;
         const state=s.planets.find(x=>x.id===p.id),color=colors[isHQ?'player':state.owner||'free'];
         sprite(ctx,p.sprite,a.x,a.y,width,t+p.x);
@@ -108,8 +116,14 @@ window.PixelArt=(()=>{
       }
       if(s.ads.length)sprite(ctx,'hologram',home.x+47*this.zoom,home.y-14,28*this.zoom,t);
       for(const r of s.exchange.routes){
-        const start=this.point(Commerce.port(r.from)),end=this.point(Commerce.port(r.to));
+        const from=Commerce.port(r.from),to=Commerce.port(r.to);
+        if(!this.visible.includes(from)&&!this.visible.includes(to))continue;
+        const start=this.visible.includes(from)?this.point(from):home,end=this.visible.includes(to)?this.point(to):home;
         if(this.routes){ctx.strokeStyle='#f0b876';ctx.setLineDash([4,3]);ctx.beginPath();ctx.moveTo(start.x,start.y);ctx.lineTo(end.x,end.y);ctx.stroke();ctx.setLineDash([]);}
+        if(Commerce.crossGate(r.from,r.to)){
+          const vesselPort=(!r.cargo||r.cargo.transit)?from:to;
+          if(!this.visible.includes(vesselPort))continue;
+        }
         const progress=r.cargo?(s.tick+.5)/4:0;
         sprite(ctx,'ship'+Economy.tier(s),start.x+(end.x-start.x)*progress,start.y+(end.y-start.y)*progress-9,24*this.zoom,t,Math.atan2(end.y-start.y,end.x-start.x));
       }

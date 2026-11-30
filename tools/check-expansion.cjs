@@ -35,7 +35,7 @@ assert.throws(()=>E.newGame('unknown'));
   C.departures(t);C.departures(normal);assert.equal(t.exchange.sales,Math.round(normal.exchange.sales*1.25));
 }
 for(const id of Object.keys(X.passives)){
-  const s=E.newGame(),r=s.markets.find(r=>r.id===id);s.cash=10000000;
+  const s=E.newGame();if(runtime.GameData.rivals.find(r=>r.id===id).galaxy){s.day=200;runtime.GameData.openGate(s);}const r=s.markets.find(r=>r.id===id);s.cash=10000000;
   E.trade(s,id,100,true);assert.equal(X.active(s).length,0);
   const cost=E.mergerCost(r,false);assert.equal(cost,r.price*18);
   const cash=s.cash;s.cash=cost-1;assert.throws(()=>E.merge(s,id,false));assert.equal(X.active(s).length,0);

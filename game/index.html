@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="account-api-origin" content=""><meta name="color-scheme" content="dark"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https: http://127.0.0.1:* http://localhost:* http://[::1]:*; object-src 'none'; base-uri 'none'; form-action 'none'"><title>Orbital Capital · 오르빗 캐피탈</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="title.css?v=121"></head>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="account-api-origin" content=""><meta name="color-scheme" content="dark"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https: http://127.0.0.1:* http://localhost:* http://[::1]:*; object-src 'none'; base-uri 'none'; form-action 'none'"><title>Orbital Capital · 오르빗 캐피탈</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="title.css?v=130"></head>
 <body data-screen="intro">
 <section id="studio-intro" aria-label="Nullbit Studio 인트로" tabindex="-1">
   <div class="intro-lockup"><span class="null-mark" aria-hidden="true"><i></i></span><div class="studio-word"><strong>NULLBIT</strong> STUDIO</div></div>
@@ -7,7 +7,7 @@
 </section>
 <section id="title-screen" aria-labelledby="game-title">
   <canvas id="title-orbit" width="720" height="470" aria-hidden="true"></canvas>
-  <header class="title-mast"><span class="studio-brand"><span class="null-mark" aria-hidden="true"><i></i></span><span><strong>NULLBIT</strong> STUDIO</span></span><span class="title-version">v1.2.1</span></header>
+  <header class="title-mast"><span class="studio-brand"><span class="null-mark" aria-hidden="true"><i></i></span><span><strong>NULLBIT</strong> STUDIO</span></span><span class="title-version">v1.3.0</span></header>
   <div class="launch-panel">
     <h1 id="game-title" tabindex="-1" lang="en">ORBITAL<br><span>CAPITAL</span></h1>
     <div class="slot-heading"><h2>회사 기록</h2><span id="title-profile"></span></div>
@@ -17,10 +17,10 @@
   </div>
   <footer class="title-foot"><nav aria-label="시작 화면 메뉴"><button disabled data-act="logs" data-id="updates">업데이트 기록</button><button disabled data-act="logs" data-id="development">개발 일지</button><button disabled data-act="titleAccount">계정 · 자금 랭킹</button><button data-act="introReplay">인트로 다시 보기</button></nav></footer>
 </section>
-<script src="intro.js?v=121"></script>
-<script src="js/market-cycle.js?v=121"></script>
-<script src="js/expansion.js?v=121"></script>
-<link rel="stylesheet" href="expansion.css?v=121">
+<script src="intro.js?v=130"></script>
+<script src="js/market-cycle.js?v=130"></script>
+<script src="js/expansion.js?v=130"></script>
+<link rel="stylesheet" href="expansion.css?v=130">
 <aside class="side">
 <div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><path fill="#68eed2" d="M1 29 21 4h11L12 29zM17 30l9-11 12 16H22z"/><path fill="#1a9a8f" d="m14 32 5-6 6 9H12z"/></svg><div>ORBITAL<br><b>CAPITAL</b></div></div>
 <div class="side-section">워크스페이스</div>
@@ -30,7 +30,8 @@
 <main><header class="top" id="command-center-header"><div class="title-wrap"><span class="overline" id="section-en">COMMAND CENTER</span><h1 id="page-title">경영 관제실</h1></div><div class="clockbar"><button class="dock-replay" data-act="dockOpen">취임 이야기</button><button class="dock-replay" id="market-phase" data-act="marketPhase"></button><div class="date"><span data-icon="calendar"></span><b id="date">2186.01.11</b></div><div class="playback" id="time-speed-controls"><button class="icon-btn" id="pause" data-act="pause" aria-label="일시정지"></button><button id="speed" data-act="speed" title="진행 속도 변경">1×</button></div></div></header>
 <div id="metrics" class="metrics"></div>
 <div id="dashboard"><div id="management-benefits"></div><div class="main-grid"><section class="panel map-panel" id="orbital-trade-map"><div class="panel-head"><h2><i class="stripe"></i>궤도 무역 지도</h2><span class="live" id="map-live">실시간</span></div>
-<div class="map-stage"><canvas id="galaxy" aria-label="아스트라 성계의 본사와 행성, 무역 항로"></canvas><div id="node-labels"></div><div class="sector"><span class="locator"></span><div>ASTRA SYSTEM<small>SECTOR 07</small></div></div>
+<div class="gate-bar"><div role="group" aria-label="표시할 은하"><button class="tab" data-act="galaxy" data-id="astra">아스트라</button><button class="tab" data-act="galaxy" data-id="vesper" disabled>베스퍼</button><button class="tab" data-act="galaxy" data-id="prism" disabled>프리즘</button></div><small id="gate-status"></small></div>
+<div class="map-stage"><canvas id="galaxy" aria-label="아스트라 성계의 본사와 행성, 무역 항로"></canvas><div id="node-labels"></div><div class="sector"><span class="locator"></span><div><span id="map-system">ASTRA SYSTEM</span><small id="map-sector">SECTOR 07</small></div></div>
 <div class="map-controls"><button data-act="routes" title="항로 표시 전환" aria-label="항로 표시 전환" aria-pressed="true" data-ico="route"></button><button data-act="zoomIn" aria-label="지도 확대">+</button><button data-act="zoomOut" aria-label="지도 축소">−</button></div></div>
 <div class="map-legend"><span><i class="key mint"></i>자사 거점</span><span><i class="key violet"></i>경쟁사</span><span><i class="key hollow"></i>미개척</span><b>9개 행성</b></div></section>
 <div class="right-stack"><section class="panel" id="galactic-exchange-panel"><div class="panel-head"><h2><i class="stripe"></i>은하 증권 시장</h2><button class="link-btn" data-nav="stocks">거래소 <span>›</span></button></div><div id="ticker-list"></div></section>
@@ -62,4 +63,4 @@
     <div class="account-ranks"><table><thead><tr><th>순위</th><th>아이디</th><th>등록 자금</th><th>등록 시각</th></tr></thead><tbody id="ranking-rows"></tbody></table></div>
     <p class="hint" id="rank-empty">새로고침하면 서버의 순위를 확인할 수 있습니다.</p>
   </div></dialog>
-<link rel="stylesheet" href="lounge.css"><script src="assets/sprites.js"></script><script src="js/data.js?v=121"></script><link rel="stylesheet" href="dock.css"><script src="js/dock-story.js?v=121"></script><script src="js/handover-script.js?v=121"></script><script src="js/handover.js?v=121"></script><script src="js/roulette.js?v=121"></script><script src="js/collection.js?v=121"></script><script src="js/registry.js?v=121"></script><script src="js/salon.js?v=121"></script><script src="js/freeport.js?v=121"></script><script src="js/leisure.js?v=121"></script><script src="js/staff.js?v=121"></script><script src="js/escort.js?v=121"></script><script src="js/bargains.js?v=121"></script><script src="js/commerce.js?v=121"></script><script src="js/exchange-ui.js?v=121"></script><script src="js/freight.js?v=121"></script><script src="js/economy.js?v=121"></script><script src="js/accounts.js?v=121"></script><script src="js/storage.js?v=121"></script><script src="js/renderer.js?v=121"></script><script src="js/ui.js?v=121"></script><script src="js/records.js?v=121"></script><link rel="stylesheet" href="aura.css?v=121"><script src="js/aura.js?v=121"></script><script src="js/title.js?v=121"></script><script src="js/app.js?v=121"></script></body></html>
+<link rel="stylesheet" href="lounge.css"><script src="assets/sprites.js"></script><script src="js/data.js?v=130"></script><link rel="stylesheet" href="dock.css"><script src="js/dock-story.js?v=130"></script><script src="js/handover-script.js?v=130"></script><script src="js/handover.js?v=130"></script><script src="js/roulette.js?v=130"></script><script src="js/collection.js?v=130"></script><script src="js/registry.js?v=130"></script><script src="js/salon.js?v=130"></script><script src="js/freeport.js?v=130"></script><script src="js/leisure.js?v=130"></script><script src="js/staff.js?v=130"></script><script src="js/escort.js?v=130"></script><script src="js/bargains.js?v=130"></script><script src="js/commerce.js?v=130"></script><script src="js/exchange-ui.js?v=130"></script><script src="js/freight.js?v=130"></script><script src="js/economy.js?v=130"></script><script src="js/accounts.js?v=130"></script><script src="js/storage.js?v=130"></script><script src="js/renderer.js?v=130"></script><script src="js/ui.js?v=130"></script><script src="js/records.js?v=130"></script><link rel="stylesheet" href="aura.css?v=130"><script src="js/aura.js?v=130"></script><script src="js/title.js?v=130"></script><script src="js/app.js?v=130"></script></body></html>

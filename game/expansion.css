@@ -2,6 +2,11 @@
 .score-metrics>div{border:1px solid var(--line);border-radius:8px;padding:14px}
 .score-metrics span{display:block;font-size:14px;line-height:1.5;color:var(--muted)}
 .score-metrics strong{display:block;font-size:18px;line-height:1.6;margin-top:6px;overflow-wrap:anywhere}
+.gate-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line)}
+.gate-bar .tab[aria-pressed=true]{color:var(--mint);border-color:var(--mint)}
+.gate-bar .tab:disabled{opacity:.52;cursor:default}
+.gate-bar small{color:var(--soft)}
+#node-labels [hidden]{display:none}
 #management-benefits{margin-bottom:20px}
 #management-benefits details{margin-top:12px}
 #market-phase{color:var(--accent);border-color:#345c56;background:#142923;white-space:nowrap}

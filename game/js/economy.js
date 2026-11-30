@@ -9,11 +9,12 @@ window.Economy = (() => {
     s.logs.unshift({day:s.day,type,title,detail});
     if(s.logs.length>100) s.logs.pop();
   }
-  function newGame(preset='free',marketRules='classic') {
+  function newGame(preset='free',marketRules='classic',difficulty='standard') {
     if(!['cycle','classic'].includes(marketRules))throw Error('지원하지 않는 시장 규칙입니다.');
+    if(!Object.hasOwn(D.difficulties,difficulty))throw Error('지원하지 않는 난도입니다.');
     const s={marketRules,cycleSince:1,story:Handover.initial(1),version:1,day:1,tick:0,cash:82000,seed:179839,rep:58,realized:0,expenses:{research:0,marketing:0},tech:{warp:0,cargo:0,core:0,ai:0,shield:0},ads:[],event:null,
-      planets:D.planets.map(p=>({id:p.id,owner:p.owner,buildings:p.owner?['spaceport']:[]})),
-      markets:D.rivals.map(r=>({id:r.id,price:r.price,prev:r.price,history:[r.price],shares:0,basis:0,acquired:false,weight:r.weight})),
+      planets:D.available(D.planets,1).map(D.planetState),
+      markets:D.available(D.rivals,1).map(D.marketState),
       frontier:1,security:Escort.initial(),dealSerial:0,exchange:Commerce.initial(),hr:Staff.initial(),freight:null,leisure:Leisure.initial(),history:[],quarters:[],mergers:[],logs:[]};
     // The company starts with ten settled operating days and an observed price history.
     for(let i=0;i<10;i++){for(let j=0;j<4;j++) quote(s); settle(s,false);}
@@ -24,6 +25,7 @@ window.Economy = (() => {
     const adjustment=100000-s.cash;
     for(const row of s.history)row.cash+=adjustment;
     s.cash=100000;
+    if(difficulty!=='standard')s.difficulty=difficulty;
     Handover.attach(s,1);
     Expansion.initialize(s,preset);
     return s;
@@ -51,7 +53,7 @@ window.Economy = (() => {
     const facility=Math.round(owned.flatMap(p=>p.buildings).reduce((a,id)=>a+D.facilities.find(f=>f.id===id).income,0)*(1+s.tech.core*.25)*(s.event?.id==='breakthrough'?1.30:1)*mult);
     const dividend=s.markets.reduce((a,r)=>a+dividendFor(s,r),0);
     const discount=Handover.has(s,'mission_second_outpost')?Math.round(s.exchange.routes.length*480*.05):0;
-    const upkeep=MarketCycle.tight(s)?115:100;
+    const upkeep=(MarketCycle.tight(s)?1.15:1)*D.difficulty(s).upkeep;
     const fleetBase=Math.max(0,Math.round(fleet(s)*480*(1-Expansion.bonus(s,'fleet')))-discount),landBase=owned.reduce((a,p)=>a+300+340*p.buildings.length,0);
     const fleetCost=Math.round(fleetBase*upkeep/100),landCost=Math.round(landBase*upkeep/100);
     const risk=s.event?.id==='risk'?Math.round(trade*.4*(1-s.tech.shield*.25)):0;
@@ -90,6 +92,7 @@ window.Economy = (() => {
     if(live)note(s,'finance','일일 영업 결산',(f.net>=0?'+':'')+f.net.toLocaleString('ko-KR')+' CR');
     if(live)Staff.screen(s);
     s.day++;
+    D.openGate(s);
     if(live&&MarketCycle.live(s)&&s.day%30===1)note(s,'event','은하 경제 국면 · '+MarketCycle.phase(s).name,MarketCycle.phase(s).detail+' · 30일간');
     if(live)Freeport.closeAuction(s);
     s.ads=s.ads.filter(a=>--a.left>0);
@@ -116,9 +119,14 @@ window.Economy = (() => {
   }
   function sum(rows,key){return rows.reduce((a,r)=>a+(r[key]??0),0);}
   function charge(s,amount){if(s.cash<amount)throw Error('보유 자금이 부족합니다.');s.cash-=amount;}
+  function raiseDifficulty(s,id){
+    const ranks=Object.keys(D.difficulties);
+    if(ranks.indexOf(id)<=ranks.indexOf(s.difficulty||'standard'))throw Error('현재보다 높은 난도를 선택하세요.');
+    s.difficulty=id;note(s,'system','경영 난도 상향',D.difficulties[id].name);
+  }
   function researchCost(s,id){
     const next=s.tech[id]+1;
-    return Math.ceil(D.techs.find(t=>t.id===id).cost*next*(next+1)/2*(1-Expansion.bonus(s,'research')));
+    return Math.ceil(D.techs.find(t=>t.id===id).cost*next*(next+1)/2*(1-Expansion.bonus(s,'research'))*D.difficulty(s).research/100);
   }
   function research(s,id,usePoint=false){
     const t=D.techs.find(t=>t.id===id);if(!t||s.tech[id]>=MAX)throw Error('최종 연구 단계입니다.');
@@ -167,5 +175,5 @@ window.Economy = (() => {
     note(s,'system',id+' 영구 경영 특전 활성화',Expansion.passives[id].desc);
     note(s,'market',id+' 합병 완료','행성 '+assets.length+'개 편입'+(D.rivals.find(d=>d.id===id).ships?' · 화물선 '+D.rivals.find(d=>d.id===id).ships+'척 편입':''));
   }
-  return {newGame,step,forecast,weights,rep,tier,fleet,research,advertise,buyLand,build,trade,merge,mergerCost,integrationCost,researchCost,dividendFor,sum,charge,note};
+  return {newGame,raiseDifficulty,step,forecast,weights,rep,tier,fleet,research,advertise,buyLand,build,trade,merge,mergerCost,integrationCost,researchCost,dividendFor,sum,charge,note};
 })();

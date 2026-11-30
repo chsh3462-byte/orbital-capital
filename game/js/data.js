@@ -21,6 +21,38 @@ window.GameData = (() => {
     {id:'SEL',volatility:.019,name:'세린 염광조합',en:'Serein Salterns',color:'#abceda',icon:'layers',price:1180,weight:10,specialty:'세린 결정염 생산 기지'},
     {id:'ARC',volatility:.029,name:'변경 호송해운',en:'Arc Convoy',color:'#9cd7ab',icon:'shield',price:2130,weight:14,ships:2,specialty:'변경 항로 운송 · 화물선 2척'}
   ];
+  planets.push(
+    {id:'sable',name:'사블',galaxy:'vesper',code:'VES-01',sprite:'planetRust',owner:'VGT',price:92000,x:.24,y:.30},
+    {id:'lumen',name:'루멘',galaxy:'vesper',code:'VES-02',sprite:'planetAmber',owner:null,price:116000,x:.76,y:.39},
+    {id:'brine',name:'브린',galaxy:'vesper',code:'VES-03',sprite:'planetBlue',owner:null,price:78000,x:.36,y:.76},
+    {id:'opal',name:'오팔',galaxy:'prism',code:'PRI-01',sprite:'planetPearl',owner:'PAX',price:148000,x:.30,y:.25},
+    {id:'rill',name:'릴',galaxy:'prism',code:'PRI-02',sprite:'planetMoss',owner:null,price:96000,x:.72,y:.69},
+    {id:'nix',name:'닉스',galaxy:'prism',code:'PRI-03',sprite:'planetIce',owner:'NIX',price:134000,x:.18,y:.63}
+  );
+  rivals.push(
+    {id:'VGT',galaxy:'vesper',name:'베스퍼 관문운수',en:'Vesper Gate Transit',volatility:.062,color:'#e2ac74',icon:'route',price:8600,weight:19,ships:2,specialty:'사블 관문 · 항성간 화물선 2척'},
+    {id:'PAX',galaxy:'prism',name:'프리즘 광학거래소',en:'Prism Optics Exchange',volatility:.085,color:'#c8aceb',icon:'layers',price:11200,weight:22,specialty:'오팔 분광 공업단지 · 증권 배당'},
+    {id:'NIX',galaxy:'prism',name:'닉스 저온연구',en:'Nix Cryogenics',volatility:.055,color:'#91cddd',icon:'chip',price:7900,weight:17,specialty:'닉스 저온 실험항 · 연구비 절감'}
+  );
+  const gateDay=200;
+  const galaxies={astra:'아스트라',vesper:'베스퍼',prism:'프리즘'};
+  const available=(defs,day)=>day>=gateDay?defs:defs.filter(x=>!x.galaxy);
+  const planetState=p=>({id:p.id,owner:p.owner,buildings:p.owner?['spaceport']:[]});
+  const marketState=r=>({id:r.id,price:r.price,prev:r.price,history:[r.price],shares:0,basis:0,acquired:false,weight:r.weight});
+  function openGate(s){
+    if(s.day<gateDay||s.deepSpace!==undefined)return;
+    if(s.planets.some(p=>planets.find(d=>d.id===p.id)?.galaxy)||s.markets.some(r=>rivals.find(d=>d.id===r.id)?.galaxy))throw Error('관문 기록이 불완전합니다.');
+    s.planets.push(...planets.filter(p=>p.galaxy).map(planetState));
+    s.markets.push(...rivals.filter(r=>r.galaxy).map(marketState));
+    s.deepSpace=1;
+    Economy.note(s,'event','은하 관문 개통','베스퍼·프리즘 6개 항구 및 항성간 회사 3곳 거래 개시');
+  }
+  const difficulties={
+    standard:{name:'기존 난도',upkeep:100,risk:0,research:100},
+    crisis:{name:'위기 경영',upkeep:125,risk:8,research:115},
+    siege:{name:'극한 봉쇄',upkeep:160,risk:18,research:135}
+  };
+  const difficulty=s=>difficulties[s?.difficulty||'standard'];
   const techs = [
     {id:'warp',name:'워프 추진기',desc:'레벨당 항로 회전율 +18%',cost:18500,icon:'rocket'},
     {id:'cargo',name:'양자 화물칸',desc:'레벨당 운송 단가 +22%',cost:22000,icon:'box'},
@@ -44,5 +76,5 @@ window.GameData = (() => {
     {id:'breakthrough',name:'신기술 발표',desc:'시설 매출 +30%',days:5,mult:1.3},
     {id:'risk',name:'소행성대 운항 경보',desc:'운송 매출의 40% 손실 · 방어막으로 경감',days:3,mult:.4}
   ];
-  return {planets,rivals,techs,campaigns,facilities,events};
+  return {galaxies,gateDay,available,planetState,marketState,openGate,difficulties,difficulty,planets,rivals,techs,campaigns,facilities,events};
 })();

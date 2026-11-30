@@ -13,7 +13,7 @@ window.TitleScreen=(()=>{
     if(slot.status==='error')return '읽기 오류';
     if(!slot.saved)return '비어 있음';
     const s=slot.saved;
-    return 'D'+s.day+' · '+Expansion.presets[Expansion.preset(s)].name+' · '+UI.money(s.cash);
+    return 'D'+s.day+' · '+Expansion.presets[Expansion.preset(s)].name+' · '+GameData.difficulty(s).name+' · '+UI.money(s.cash);
   }
   function showSlots(slots,profile){
     const ready=slots.find(slot=>slot.saved);

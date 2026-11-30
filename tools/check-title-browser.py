@@ -26,11 +26,22 @@ def check(browser, url, capture):
         page.locator(f'[data-act="selectPreset"][data-id="{preset}"]').click()
 
     def boot(key="Escape"):
-        page.goto(url)
-        screen("intro")
+        page.goto(url, wait_until="commit")
+        expect(page.locator("body")).to_have_attribute("data-screen", "intro")
+        expect(page.locator("#studio-intro")).to_be_focused()
         page.keyboard.press(key)
         screen("title")
 
+    # The splash and replay controls work even before the main game script arrives.
+    cold = context.new_page()
+    cold.route("**/js/app.js*", lambda route: route.abort())
+    cold.goto(url, wait_until="commit")
+    expect(cold.locator("#studio-intro")).to_be_focused()
+    cold.keyboard.press("Enter")
+    expect(cold.locator("body")).to_have_attribute("data-screen", "title")
+    cold.locator('[data-act="introReplay"]').click()
+    expect(cold.locator("body")).to_have_attribute("data-screen", "intro")
+    cold.close()
     boot()
     expect(act("titleContinue")).to_be_disabled()
     expect(page.locator("#title-slots")).to_contain_text("비어 있음")

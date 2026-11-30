@@ -3,7 +3,7 @@
   const D=GameData,E=Economy,U=UI,P=PixelArt,$=q=>document.querySelector(q);
   let state,page='dashboard',period='day',speed=1,paused=false,clock=0,playTime=0,last=performance.now(),modal=null;
   let saveEnabled=true,toastTimer,animationBatch=0,lastPaint=-1,saveQueue=Promise.resolve();
-  let frameRunning=false,switchingCompany=false,slots=[],introTimer,openAccount;
+  let frameRunning=false,switchingCompany=false,slots=[],openAccount;
   const playing=()=>document.body.dataset.screen==='game';
   const selectedSlot=()=>slots.find(slot=>slot.id===document.querySelector('[name="resume-slot"]:checked')?.value);
   async function refreshSlots(){
@@ -11,24 +11,6 @@
     slots=await TitleScreen.readSlots(LocalSave.read);
     TitleScreen.showSlots(slots,AccountUI.displayName);
   }
-  function finishIntro(){
-    if(document.body.dataset.screen!=='intro')return;
-    clearTimeout(introTimer);document.body.dataset.screen='title';
-    $('#game-title').focus({preventScroll:true});
-    try{
-      if(sessionStorage.getItem('orbital.account.reopen')){sessionStorage.removeItem('orbital.account.reopen');openAccount();}
-    }catch{/* Local play is still available when session storage is blocked. */}
-  }
-  function startIntro(){
-    document.body.dataset.screen='intro';$('#studio-intro').focus({preventScroll:true});
-    introTimer=setTimeout(finishIntro,matchMedia('(prefers-reduced-motion: reduce)').matches?700:2350);
-  }
-  $('#studio-intro').addEventListener('click',finishIntro);
-  document.addEventListener('keydown',e=>{
-    if(document.body.dataset.screen==='intro'&&[' ','Enter','Escape'].includes(e.key)){
-      e.preventDefault();e.stopPropagation();finishIntro();
-    }
-  });
   async function continueSlot(id){
     const current=await TitleScreen.readSlots(LocalSave.read);
     const loaded=current.find(slot=>slot.id===id).saved;
@@ -45,7 +27,7 @@
   const currentShelf=()=>shelves[page==='lounge'?'lounge':venue];
   const spinDuration=2200;
   const dialog=$('#dialog'),workspace=$('#workspace');
-  const map=new P.StarMap($('#galaxy'),$('#node-labels'),id=>open('planet',id));P.load();
+  const map=new P.StarMap($('#galaxy'),$('#node-labels'),id=>open('planet',id));
   function notify(msg){
     $('#toast').textContent=msg;$('#toast').classList.add('toast-visible');
     clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('toast-visible'),2800);
@@ -241,7 +223,7 @@
     if(!dialog.open)dialog.showModal();animationBatch=0;refreshAura();
   }
   function restoreCompany(loaded){
-    document.body.dataset.screen='game';
+    document.body.dataset.screen='game';P.load();
     last=performance.now();
     if(!frameRunning){frameRunning=true;requestAnimationFrame(frame);}
     $('#title-message').textContent='';
@@ -259,8 +241,6 @@
     try{
       if(a)aura.clearIssue();
       switch(a){
-        case 'introSkip':finishIntro();return;
-        case 'introReplay':startIntro();return;
         case 'titleAccount':openAccount();return;
         case 'toTitle':
           if(!playing())return;
@@ -495,7 +475,15 @@
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing())auto();last=performance.now();});
   window.addEventListener('pagehide',()=>{if(playing()&&!switchingCompany&&!window.desktopSaves&&saveEnabled&&state)LocalSave.write('auto',state).catch(()=>{});});
   openAccount=AccountUI.attach(()=>playing()?state.cash:selectedSlot()?.saved?.cash,()=>save('auto'));
-  startIntro();
+  function reopenAccount(){
+    try{
+      if(sessionStorage.getItem('orbital.account.reopen')){
+        sessionStorage.removeItem('orbital.account.reopen');openAccount();
+      }
+    }catch{/* The guest title can function without session storage. */}
+  }
   TitleScreen.scene($('#title-orbit'));
   await refreshSlots();
+  if(document.body.dataset.screen==='intro')document.addEventListener('studio-title',reopenAccount,{once:true});
+  else reopenAccount();
 })();

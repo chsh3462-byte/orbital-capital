@@ -28,6 +28,7 @@ window.TitleScreen=(()=>{
     document.getElementById('title-profile').textContent=profile;
     const resume=document.querySelector('[data-act="titleContinue"]'),start=document.querySelector('#title-screen [data-act="newCompany"]');
     resume.disabled=!ready;resume.classList.toggle('primary',!!ready);start.disabled=false;start.classList.toggle('primary',!ready);
+    document.querySelectorAll('.title-foot button').forEach(b=>b.disabled=false);
   }
   function scene(canvas){
     // Draw at a fixed pixel resolution. The orbital plane is tilted in screen space.

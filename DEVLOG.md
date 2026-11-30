@@ -1,6 +1,8 @@
 # 오르빗 캐피탈 개발 로그
 
-## v1.2.1 · 완주 회사 이어하기
+## v1.2.1 · 완주 회사 이어하기 · 배포 완료
+
+- [공개판](https://chsh3462-byte.github.io/orbital-capital/)에서 완주 세이브로 D72 분쟁 적용, 첫 특별 운송 수주, 재접속 후 운송 중 상태 보존을 확인했습니다. [Pages 검사](https://github.com/chsh3462-byte/orbital-capital/actions/runs/46339413256) · [Windows x64 배포본](https://github.com/chsh3462-byte/orbital-capital/releases/tag/v1.2.1)
 
 - 재현 · 공개 v1.2.0에서 D72, 합병 8곳·소장품 150점인 구버전 회사를 이어가면 고정 시장이 유지되고 기존 항만 계약 세 건만 표시됐습니다.
 - 구현 · 기존 업적을 후속 운송 계약의 자격으로 인정하고 관제실에서 오늘부터 변동 시장을 선택하는 경로를 추가합니다.

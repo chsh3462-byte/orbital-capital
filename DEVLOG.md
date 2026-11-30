@@ -1,5 +1,9 @@
 # 오르빗 캐피탈 개발 로그
 
+## v1.3.0 · D200 은하 관문
+
+- 착수 · 기존 은하 교역 개발 브랜치의 항구·품목 데이터를 가져와 D200에 여는 방식으로 통합합니다. 기존 시장의 90일 기준선, 완주 회사의 특별 운송, 세이브 버전 1과 슬롯을 함께 검사합니다.
+
 ## v1.2.1 · 완주 회사 이어하기 · 배포 완료
 
 - [공개판](https://chsh3462-byte.github.io/orbital-capital/)에서 완주 세이브로 D72 분쟁 적용, 첫 특별 운송 수주, 재접속 후 운송 중 상태 보존을 확인했습니다. [Pages 검사](https://github.com/chsh3462-byte/orbital-capital/actions/runs/46339413256) · [Windows x64 배포본](https://github.com/chsh3462-byte/orbital-capital/releases/tag/v1.2.1)

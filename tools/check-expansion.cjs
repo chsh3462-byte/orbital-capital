@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const runtime=vm.createContext({});runtime.window=runtime;
-const modules=['data','dock-story','handover-script','handover','roulette','collection','registry','salon','freeport','leisure','expansion','staff','escort','bargains','commerce','freight','economy','storage'];
+const modules=['market-cycle','data','dock-story','handover-script','handover','roulette','collection','registry','salon','freeport','leisure','expansion','staff','escort','bargains','commerce','freight','economy','storage'];
 for(const file of modules)vm.runInContext(fs.readFileSync(path.join(__dirname,'../game/js',file+'.js'),'utf8'),runtime,{filename:file+'.js'});
 const {Economy:E,Expansion:X,Commerce:C,Escort:G,Freeport:F,Leisure:L,LocalSave:S}=runtime;
 const clone=s=>S.validate(JSON.parse(JSON.stringify(s)));

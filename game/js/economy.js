@@ -9,8 +9,9 @@ window.Economy = (() => {
     s.logs.unshift({day:s.day,type,title,detail});
     if(s.logs.length>100) s.logs.pop();
   }
-  function newGame(preset='free') {
-    const s={story:Handover.initial(1),version:1,day:1,tick:0,cash:82000,seed:179839,rep:58,realized:0,expenses:{research:0,marketing:0},tech:{warp:0,cargo:0,core:0,ai:0,shield:0},ads:[],event:null,
+  function newGame(preset='free',marketRules='classic') {
+    if(!['cycle','classic'].includes(marketRules))throw Error('지원하지 않는 시장 규칙입니다.');
+    const s={marketRules,story:Handover.initial(1),version:1,day:1,tick:0,cash:82000,seed:179839,rep:58,realized:0,expenses:{research:0,marketing:0},tech:{warp:0,cargo:0,core:0,ai:0,shield:0},ads:[],event:null,
       planets:D.planets.map(p=>({id:p.id,owner:p.owner,buildings:p.owner?['spaceport']:[]})),
       markets:D.rivals.map(r=>({id:r.id,price:r.price,prev:r.price,history:[r.price],shares:0,basis:0,acquired:false,weight:r.weight})),
       frontier:1,security:Escort.initial(),dealSerial:0,exchange:Commerce.initial(),hr:Staff.initial(),freight:null,leisure:Leisure.initial(),history:[],quarters:[],mergers:[],logs:[]};
@@ -50,26 +51,30 @@ window.Economy = (() => {
     const facility=Math.round(owned.flatMap(p=>p.buildings).reduce((a,id)=>a+D.facilities.find(f=>f.id===id).income,0)*(1+s.tech.core*.25)*(s.event?.id==='breakthrough'?1.30:1)*mult);
     const dividend=s.markets.reduce((a,r)=>a+dividendFor(s,r),0);
     const discount=Handover.has(s,'mission_second_outpost')?Math.round(s.exchange.routes.length*480*.05):0;
-    const fleetCost=Math.max(0,Math.round(fleet(s)*480*(1-Expansion.bonus(s,'fleet')))-discount),landCost=owned.reduce((a,p)=>a+300+340*p.buildings.length,0);
+    const upkeep=MarketCycle.tight(s)?115:100;
+    const fleetBase=Math.max(0,Math.round(fleet(s)*480*(1-Expansion.bonus(s,'fleet')))-discount),landBase=owned.reduce((a,p)=>a+300+340*p.buildings.length,0);
+    const fleetCost=Math.round(fleetBase*upkeep/100),landCost=Math.round(landBase*upkeep/100);
     const risk=s.event?.id==='risk'?Math.round(trade*.4*(1-s.tech.shield*.25)):0;
     const {research,marketing}=s.expenses;
     const contract=Freight.payment(s);
     const goodsSales=s.exchange.sales,goodsCost=s.exchange.costs,wages=Staff.payroll(s)+Escort.payroll(s);
     const cruise=Expansion.collection(s).cruise,auctionIncome=s.management?.auctionIncome||0,interest=Expansion.interest(s);
-    const revenue=trade+facility+dividend+contract+goodsSales+cruise+auctionIncome,cost=fleetCost+landCost+risk+research+marketing+goodsCost+wages+interest;
-    return {goodsSales,goodsCost,wages,trade,contract,facility,dividend,cruise,auctionIncome,interest,fleetCost,landCost,risk,research,marketing,revenue,cost,net:revenue-cost};
+    const bounty=s.security.bounty||0;
+    const revenue=bounty+trade+facility+dividend+contract+goodsSales+cruise+auctionIncome,cost=fleetCost+landCost+risk+research+marketing+goodsCost+wages+interest;
+    return {bounty,goodsSales,goodsCost,wages,trade,contract,facility,dividend,cruise,auctionIncome,interest,fleetCost,landCost,risk,research,marketing,revenue,cost,net:revenue-cost};
   }
   function dividendFor(s,r){return r.acquired?0:Math.floor(r.shares*r.price*.002*(1+Expansion.bonus(s,'dividend')+(Expansion.preset(s)==='broker'?.20:0)));}
   function settle(s,live=true){
     const regular=Commerce.freeShips(s);
     if(live)Commerce.departures(s);
-    if(live && s.story?.debt)s.story.debt+=20;
+    if(live && s.story?.debt)s.story.debt+=MarketCycle.tight(s)?23:20;
     const f=forecast(s,regular);
     if(live&&s.management)s.management.debt+=f.interest;
     // The R&D and advertising invoices have already reduced cash at purchase.
     const available=s.cash+f.net+f.research+f.marketing+f.interest-f.goodsSales+f.goodsCost-f.auctionIncome-s.exchange.arrears;
     s.exchange.arrears=Math.max(0,-available);
     s.cash=Math.max(0,available);
+    if(s.security.bounty)s.security.bounty=0;
     s.exchange.sales=0;s.exchange.costs=0;s.expenses={research:0,marketing:0};
     if(s.management)s.management.auctionIncome=0;
     if(f.contract)Freight.complete(s);
@@ -78,13 +83,14 @@ window.Economy = (() => {
     s.history.push(row);if(s.history.length>180)s.history.shift();
     if(s.day%90===0){
       const rows=s.history.slice(-90);
-      const totals=Object.fromEntries(['revenue','goodsSales','goodsCost','wages','trade','contract','facility','dividend','cruise','auctionIncome','interest','cost','net','fleetCost','landCost','risk','research','marketing'].map(k=>[k,sum(rows,k)]));
+      const totals=Object.fromEntries(['revenue','bounty','goodsSales','goodsCost','wages','trade','contract','facility','dividend','cruise','auctionIncome','interest','cost','net','fleetCost','landCost','risk','research','marketing'].map(k=>[k,sum(rows,k)]));
       s.quarters.push({q:s.day/90,...totals,share:row.share,rep:row.rep});
       note(s,'finance','분기 결산 완료','Q'+s.day/90);
     }
     if(live)note(s,'finance','일일 영업 결산',(f.net>=0?'+':'')+f.net.toLocaleString('ko-KR')+' CR');
     if(live)Staff.screen(s);
     s.day++;
+    if(live&&MarketCycle.live(s)&&s.day%30===1)note(s,'event','은하 경제 국면 · '+MarketCycle.phase(s).name,MarketCycle.phase(s).detail+' · 30일간');
     if(live)Freeport.closeAuction(s);
     s.ads=s.ads.filter(a=>--a.left>0);
     if(s.event && --s.event.left<=0)s.event=null;
@@ -150,12 +156,12 @@ window.Economy = (() => {
     note(s,'market',id+(buy?' 주식 매수':' 주식 매도'),n+'주 · '+r.price.toLocaleString()+' CR');
   }
   function integrationCost(r){return 18*r.price;}
-  function mergerCost(r,hostile){return Math.ceil((100-r.shares)*r.price*(hostile?1.30:1))+integrationCost(r);}
+  function mergerCost(r,hostile,s){ return Math.ceil((100-r.shares)*r.price*(hostile?1.30:1))+integrationCost(r)+MarketCycle.defenseFee(s,r);}
   function merge(s,id,hostile){
     const r=s.markets.find(r=>r.id===id);
     if(!r||r.acquired)throw Error('거래가 종료된 기업입니다.');
     if(!hostile && r.shares<50)throw Error('우호적 인수에는 지분 50%가 필요합니다.');
-    const cost=mergerCost(r,hostile);charge(s,cost);
+    const cost=mergerCost(r,hostile,s);charge(s,cost);
     const assets=s.planets.filter(p=>p.owner===id);for(const p of assets)p.owner='player';
     s.mergers.push({id,day:s.day,cost,hostile});r.acquired=true;r.shares=0;r.basis=0;
     note(s,'system',id+' 영구 경영 특전 활성화',Expansion.passives[id].desc);

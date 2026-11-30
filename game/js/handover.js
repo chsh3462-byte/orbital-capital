@@ -65,7 +65,7 @@ window.Handover=(()=>{
       Economy.charge(s,s.story.debt);Economy.note(s,'finance','운영 자금 전액 상환',s.story.debt.toLocaleString('ko-KR')+' CR');s.story.debt=0;
     }else{
       if(s.story.debt||s.cash>10000)throw Error('현금 10,000 CR 이하이며 기존 대출이 없을 때 신청할 수 있습니다.');
-      s.cash+=20000;s.story.debt=20000;Economy.note(s,'finance','긴급 운영 자금 대출','20,000 CR · 하루 이자 20 CR');
+      s.cash+=20000;s.story.debt=20000;Economy.note(s,'finance','긴급 운영 자금 대출','20,000 CR · 하루 이자 20 CR (긴축 23 CR)');
     }
   }
   function handbook(s){
@@ -74,7 +74,7 @@ window.Handover=(()=>{
       const taken=has(s,m.id);
       return '<section><b>'+m.title+'</b><p>'+m.description+'</p>'+UI.btn(taken?'수령 완료':m.rewardText+' 받기','storyClaim',m.id,taken||g.scene!=='completed'||!achieved(s,m.id))+'</section>';
     }).join('');
-    return '<p>'+ (g.scene==='completed'?'직위 · 정식 CEO 인가':'인계 진행 · '+current(s).title)+'</p>'+UI.kv('총자산 / 목표',UI.money(worth(s))+' / '+UI.money(g.baseline*2))+'<div class="handover-list">'+checklist+'</div><h3>'+guide.emergencyLoan.title+'</h3><p>현금 10,000 CR 이하에서 20,000 CR를 빌릴 수 있습니다. 전액 상환까지 결산일마다 이자 20 CR가 부채에 더해집니다.</p>'+UI.kv('상환 잔액',UI.money(g.debt))+UI.btn('대출 신청','storyLoan','',!!g.debt||s.cash>10000)+UI.btn('전액 상환','storyRepay','',!g.debt||s.cash<g.debt,false)+'<h3>'+guide.saveBackup.title+'</h3><p>'+guide.saveBackup.summary+'</p>'+UI.btn('JSON 백업','storyExport')+UI.btn('백업 복구…','storyImport','',false,false);
+    return '<p>'+ (g.scene==='completed'?'직위 · 정식 CEO 인가':'인계 진행 · '+current(s).title)+'</p>'+UI.kv('총자산 / 목표',UI.money(worth(s))+' / '+UI.money(g.baseline*2))+'<div class="handover-list">'+checklist+'</div><h3>'+guide.emergencyLoan.title+'</h3><p>현금 10,000 CR 이하에서 20,000 CR를 빌릴 수 있습니다. 전액 상환까지 결산일마다 이자 20 CR(긴축 23 CR)가 부채에 더해집니다.</p>'+UI.kv('상환 잔액',UI.money(g.debt))+UI.btn('대출 신청','storyLoan','',!!g.debt||s.cash>10000)+UI.btn('전액 상환','storyRepay','',!g.debt||s.cash<g.debt,false)+'<h3>'+guide.saveBackup.title+'</h3><p>'+guide.saveBackup.summary+'</p>'+UI.btn('JSON 백업','storyExport')+UI.btn('백업 복구…','storyImport','',false,false);
   }
   return {initial,valid,attach,current,choose,advance,has,claim,worth,loan,handbook};
 })();

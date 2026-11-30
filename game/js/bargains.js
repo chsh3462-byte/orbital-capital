@@ -17,7 +17,10 @@ window.Bargains=(()=>{
   group('both','boom',[['호황 증편 물량',1,150],['만석 편 잔여칸',2,75],['추가 배선 공동 접수',-1,125]]);
   group('both','risk',[['우회편 접안료 분담',-2,100,18],['보호 창고 인수',2,100,12],['위험 구역 소량 반출',1,50]]);
   group('both','breakthrough',[['시제품 비교 검수',2,75],['시험 생산 잔량',-2,125],['연구소 공동 배송',1,100,8]]);
-  const scenarios={origin:'산지 출고',demand:'소비지 주문',bulk:'대량 화물',small:'소량 화물',boom:'물류 호황',risk:'운항 경보',breakthrough:'신기술 발표',any:'부두 거래'};
+  group('buy','liquidation',[['긴축 창고 급매',-6]]);
+  group('buy','defense',[['경쟁항 담보 취급료',4,100,30]]);
+  group('sell','defense',[['경쟁항 우선 하역 공제',-4,100,30]]);
+  const scenarios={liquidation:'유동성 급매',defense:'시장 방어',origin:'산지 출고',demand:'소비지 주문',bulk:'대량 화물',small:'소량 화물',boom:'물류 호황',risk:'운항 경보',breakthrough:'신기술 발표',any:'부두 거래'};
   function drawFrom(pool,seed){
     return ()=>{
       seed=(Math.imul(seed,1664525)+1013904223)>>>0;
@@ -35,11 +38,16 @@ window.Bargains=(()=>{
     const candidates=pool.filter(o=>(o.side==='both'||o.side===(buy?'buy':'sell'))&&contexts.has(o.context));
     const special=candidates.filter(o=>o.context!=='any'),first=drawFrom(special,seed)();
     const draw=drawFrom(candidates.filter(o=>o!==first),seed^0x54321),picked=[first,draw(),draw(),draw()];
+    const key=place+good+qty+buy+'/'+s.dealSerial;
+    if(buy&&MarketCycle.tight(s)&&MarketCycle.roll(s,'sale/'+key)<.50)
+      picked[2]=pool.find(o=>o.context==='liquidation');
+    if(MarketCycle.defense(s)>=2&&MarketCycle.rivalPort(s,place)&&MarketCycle.roll(s,'defense/'+key)<.30)
+      picked[3]=pool.find(o=>o.context==='defense'&&o.side===(buy?'buy':'sell'));
     return picked.map(o=>{
       const units=Math.max(1,Math.min(1000,Math.round(qty*o.scale/100)));
       // Acquisition discounts must not turn a same-port negotiated round trip
       // into free cash. The strongest sale concession in this pool is +3%.
-      const floor=buy&&Expansion.buyDiscount(s,good)?Math.round(q.bid*1.03)+1:0;
+      const floor=buy&&(Expansion.buyDiscount(s,good)||MarketCycle.tight(s)||MarketCycle.military(s,g,place,s.day))?Math.round(q.bid*1.03)+1:0;
       const price=Math.max(floor,Math.round((buy?q.ask:q.bid)*(1+o.percent/100)));
       const total=buy?units*price+o.fee:Math.max(0,units*price-o.fee);
       return {...o,units,price,total};

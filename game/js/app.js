@@ -95,7 +95,9 @@
   }
   function render(){
     const focus=document.activeElement?.closest('button'),selector=focus?.dataset.act?['act',focus.dataset.act,focus.dataset.id]:null;
-    $('#date').textContent=U.date(state.day);$('#metrics').innerHTML=U.metrics(state);
+    $('#date').textContent=U.date(state.day);
+    $('#market-phase').textContent=MarketCycle.label(state);
+    $('#market-phase').title=MarketCycle.phase(state).detail;$('#metrics').innerHTML=U.metrics(state);
     const badge=$('.corp-logo'),jewel=Leisure.get(state.leisure.worn);
     if(badge.dataset.worn!==(jewel?.id||'')){
       badge.dataset.worn=jewel?.id||'';badge.innerHTML=jewel?P.thumb(jewel.art,32):'OC';
@@ -123,12 +125,15 @@
   async function open(kind,id){
     modal={kind,id};const token=modal;
     let title='',body='';
-    if(kind==='newCompany'){
+    if(kind==='marketPhase'){
+      title='섹터 07 · '+MarketCycle.label(state);
+      body=U.kv('현재 보정',MarketCycle.phase(state).detail)+U.kv('시장 방어',MarketCycle.defenseLabel(state))+'<p class="hint">변동 시장은 달력 기준 30일마다 평온 → 긴축 → 분쟁 순으로 전환합니다. 재무제표는 90일 단위로 집계합니다.</p>';
+    }else if(kind==='newCompany'){
       title='새 회사 · 경영 프리셋';body=Expansion.presetsView(!firstCompany);
     }else if(kind==='confirmCompany'){
       if(!Object.hasOwn(Expansion.presets,id))return;
       const p=Expansion.presets[id];title=p.name+' 시작 확인';
-      body='<p>'+p.desc+'</p><p>'+(firstCompany?'이 조건으로 새 회사를 시작합니다.':'현재 회사의 자동 저장을 새 회사로 교체합니다. 현재 성적표는 이전 기록에 남고 수동 저장은 유지됩니다.')+'</p>'+U.btn('새 회사 시작 확정','startCompany',id)+U.btn('다시 선택','newCompany','',false,false);
+      body='<p>'+p.desc+'</p><p>'+(firstCompany?'이 조건으로 새 회사를 시작합니다.':'현재 회사의 자동 저장을 새 회사로 교체합니다. 현재 성적표는 이전 기록에 남고 수동 저장은 유지됩니다.')+'</p><label class="field">시장 규칙<select id="market-rules"><option value="cycle">v1.1 변동 시장 · 30일 국면과 시장 방어</option><option value="classic">v1.0 고정 시장 · 기존 손익 재현</option></select></label>'+U.btn('새 회사 시작 확정','startCompany',id)+U.btn('다시 선택','newCompany','',false,false);
     }else if(kind==='storyBook'){
       title='대표 인계 수첩';
       body=(state.story?Handover.handbook(state):'<p>현재 회사의 함대와 거점을 이어받아 AURA 인계를 시작합니다.</p>'+U.btn('현재 회사로 취임 인계 시작','storyEnroll'))+Expansion.debtView(state);
@@ -156,10 +161,10 @@
     }else if(kind==='stock'){
       title=D.rivals.find(r=>r.id===id).name+' · '+id;body=U.stockDetail(state,id);
     }else if(kind==='reviewFriendly'||kind==='reviewHostile'){
-      const hostile=kind==='reviewHostile',r=state.markets.find(r=>r.id===id),cost=E.mergerCost(r,hostile);
+      const hostile=kind==='reviewHostile',r=state.markets.find(r=>r.id===id),cost=E.mergerCost(r,hostile,state);
       title=hostile?'적대적 인수':'우호적 인수';
       const vessels=D.rivals.find(d=>d.id===id).ships||0;
-      body='<p class="hint">'+id+'의 잔여 지분을 정산하면 소유 행성과 시설, 시장 점유율을 인계받습니다.'+(vessels?' 운송 화물선 '+vessels+'척을 함대에 편입합니다.':'')+' 합병과 동시에 주식 거래가 종료됩니다.</p>'+U.kv('잔여 지분',(100-r.shares)+'%')+U.kv('통합 비용 · 시가총액의 18%',U.money(E.integrationCost(r)))+U.kv('총 인수 지출',U.money(cost))+U.kv('보유 자금',U.money(state.cash))+'<div class="action-row">'+U.btn('인수 확정',hostile?'hostile':'friendly',id,state.cash<cost)+U.btn('거래로 돌아가기','stock',id,false,false)+'</div>';
+      body='<p class="hint">'+id+'의 잔여 지분을 정산하면 소유 행성과 시설, 시장 점유율을 인계받습니다.'+(vessels?' 운송 화물선 '+vessels+'척을 함대에 편입합니다.':'')+' 합병과 동시에 주식 거래가 종료됩니다.</p>'+U.kv('잔여 지분',(100-r.shares)+'%')+U.kv('통합 비용 · 시가총액의 18%',U.money(E.integrationCost(r)))+U.kv(MarketCycle.defenseLabel(state),U.money(MarketCycle.defenseFee(state,r)))+U.kv('총 인수 지출',U.money(cost))+U.kv('보유 자금',U.money(state.cash))+'<div class="action-row">'+U.btn('인수 확정',hostile?'hostile':'friendly',id,state.cash<cost)+U.btn('거래로 돌아가기','stock',id,false,false)+'</div>';
     }else if(kind==='luxItem'){
       title=Leisure.get(id).name;body=Freeport.itemView(state,id,page==='lounge'?'lounge':venue);
     }else if(kind==='casino'){
@@ -205,6 +210,7 @@
     try{
       if(a)aura.clearIssue();
       switch(a){
+        case 'marketPhase':await open('marketPhase');return;
         case 'auraExchange':nav('exchange');return;
         case 'dockOpen':beginDock();return;
         case 'dockNext':
@@ -295,7 +301,7 @@
         case 'selectPreset':await open('confirmCompany',id);return;
         case 'startCompany':{
           if(switchingCompany||modal?.kind!=='confirmCompany'||modal.id!==id)return;
-          const next=E.newGame(id);
+          const next=E.newGame(id,$('#market-rules').value);
           if(!firstCompany)next.runArchive=[Expansion.score(state),...(state.runArchive||[])].slice(0,20);
           switchingCompany=true;
           try{await saveQueue;await LocalSave.write('auto',next);dialog.close();modal=null;restoreCompany(next);}

@@ -3,8 +3,8 @@ window.Escort=(()=>{
   const hulls=['연안 화물정','순항 화물정','원정 화물정','대형 특송정'];
   const guards=['무호위','항만 경비원','항로 호위대','수석 경호단'];
   const wages=[0,120,300,610];
-  const initial=()=>({roster:[0,0,0,0],raids:0,wins:0,lost:0});
-  const risk=(grade,s)=>Math.min(90,[8,17,29,42][grade-1]+(s&&Expansion.preset(s)==='frontier'?12:0));
+  const initial=()=>({roster:[0,0,0,0],raids:0,wins:0,lost:0,bounty:0});
+  const risk=(grade,s)=>Math.min(90,[8,17,29,42][grade-1]+(s&&Expansion.preset(s)==='frontier'?12:0)+(s&&MarketCycle.phase(s).id==='conflict'?10:0));
   const chance=(guard,s)=>Math.min(97,[18,43,68,91][guard]+(s?Expansion.bonus(s,'defense'):0));
   const wage=(s,g)=>Math.round(wages[g]*(1-Expansion.bonus(s,'escort')));
   const payroll=s=>s.security.roster.reduce((sum,n,i)=>sum+n*wage(s,i),0);
@@ -31,7 +31,13 @@ window.Escort=(()=>{
     if(random()*100>=risk(r.grade,s))return 0;
     s.security.raids++;
     const won=random()*100<chance(r.guard,s);
-    if(won)s.security.wins++;
+    if(won){
+      s.security.wins++;
+      if(MarketCycle.phase(s).id==='conflict'){
+        s.security.bounty+=250;
+        Economy.note(s,'finance','항로 방어 현상금','이번 결산에 250 CR 지급');
+      }
+    }
     const lost=won?0:25+Math.floor(random()*26);
     Economy.note(s,'fleet',(won?'습격 방어 성공':'수송 화물 피해')+' · '+Commerce.port(r.to).name,hulls[r.grade-1]+' / '+guards[r.guard]+(won?' · 전량 보전':' · 품목별 '+lost+'% 손실(올림)'));
     return lost;

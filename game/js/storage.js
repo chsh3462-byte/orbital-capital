@@ -49,8 +49,9 @@ window.LocalSave = (() => {
         if(s.marketRules===undefined)s.marketRules='classic';
         if(s.security.bounty===undefined)s.security.bounty=0;
       }
-      const valid=['classic','cycle'].includes(s.marketRules)&&integer(s.cycleSince,1,s.day+30)&&s.cycleSince%30===1&&integer(s.security.bounty)&&Expansion.valid(s)&&DockStory.valid(s.dockPage)&&Handover.valid(s.story)&&s.version===1&&integer(s.day,1)&&integer(s.tick,0,3)&&integer(s.cash)&&integer(s.seed,0,4294967295)&&finite(s.rep,0,100)&&Number.isSafeInteger(s.realized)
-        &&s.frontier===1&&integer(s.dealSerial)&&Escort.valid(s)&&Staff.valid(s.hr)&&Commerce.valid(s.exchange)&&Commerce.freeShips(s)>=0&&Freight.valid(s.freight,s.day)&&integer(s.expenses.research)&&integer(s.expenses.marketing)&&Leisure.valid(s.leisure)
+      const valid=['classic','cycle'].includes(s.marketRules)&&integer(s.cycleSince,1,s.day+30)&&(s.cycleSince<=s.day||s.cycleSince%30===1)&&
+        (s.sectorVeteran===undefined||s.sectorVeteran===true)&&(s.sectorDeliveries===undefined||integer(s.sectorDeliveries))&&integer(s.security.bounty)&&Expansion.valid(s)&&DockStory.valid(s.dockPage)&&Handover.valid(s.story)&&s.version===1&&integer(s.day,1)&&integer(s.tick,0,3)&&integer(s.cash)&&integer(s.seed,0,4294967295)&&finite(s.rep,0,100)&&Number.isSafeInteger(s.realized)
+        &&s.frontier===1&&integer(s.dealSerial)&&Escort.valid(s)&&Staff.valid(s.hr)&&Commerce.valid(s.exchange)&&Commerce.freeShips(s)>=0&&Freight.valid(s.freight,s.day,s)&&integer(s.expenses.research)&&integer(s.expenses.marketing)&&Leisure.valid(s.leisure)
         &&Object.keys(s.tech).length===D.techs.length&&D.techs.every(t=>integer(s.tech[t.id],0,3))
         &&items(s.ads,a=>D.campaigns.some(c=>c.id===a.id&&integer(a.left,1,c.days)),3)&&unique(s.ads,a=>a.id)
         &&(s.event===null||D.events.some(e=>e.id===s.event.id&&integer(s.event.left,1,e.days)))
@@ -63,6 +64,8 @@ window.LocalSave = (() => {
         &&items(s.quarters,q=>['q','revenue','cost'].every(k=>integer(q[k]))&&Number.isSafeInteger(q.net)&&['trade','facility','dividend','fleetCost','landCost','risk','research','marketing','contract','goodsSales','goodsCost','wages','cruise','auctionIncome','bounty','interest','share','rep'].every(k=>q[k]===undefined||finite(q[k])));
       if(valid){
         // Retire the two former story trackers when opening older company files.
+        if(s.campaign?.level===4)s.sectorVeteran=true;
+        if(s.dockPage===undefined&&(!s.story||s.story.scene==='completed')&&Freight.qualified(s))s.dockPage='done';
         delete s.campaign;delete s.guide;
         return s;
       }

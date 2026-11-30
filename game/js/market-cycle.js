@@ -34,6 +34,11 @@ window.MarketCycle=(()=>{
     s.marketRules='cycle';
     Economy.note(s,'event','변동 시장 편입 예약','D'+s.cycleSince+' 첫 적용');
   }
+  function activateToday(s){
+    if(live(s))throw Error('이미 변동 시장입니다.');
+    s.cycleSince=s.day;s.marketRules='cycle';
+    Economy.note(s,'event','변동 시장 적용','D'+s.day+' · '+phase(s).name+' · 오늘부터 적용');
+  }
   function defenseLabel(s){return '독점 경계 '+defense(s)+'단계 · 시가총액 할증 +'+premium(s)+'%';}
-  return {enroll,live,phase,left,tight,defense,premium,defenseFee,rivalPort,military,roll,label,defenseLabel};
+  return {activateToday,enroll,live,phase,left,tight,defense,premium,defenseFee,rivalPort,military,roll,label,defenseLabel};
 })();

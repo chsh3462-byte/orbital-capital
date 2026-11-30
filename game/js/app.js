@@ -126,7 +126,7 @@
     $('#speed').textContent=speed+'×';$('#map-live').textContent=paused?'일시정지':'실시간';
     if(page==='dashboard'){
       $('#ticker-list').innerHTML=U.tickers(state);$('#fleet').innerHTML=U.fleet(state);$('#logs').innerHTML=U.logs(state.logs.slice(0,4));$('#breakdown').innerHTML=U.bars(state);
-      $('#management-benefits').innerHTML=Expansion.benefitsView(state);
+      $('#management-benefits').innerHTML=Freight.veteranPanel(state)+Expansion.benefitsView(state);
     }else if(page==='port')workspace.innerHTML=Freeport.port(state,venue,currentShelf());
     else if(page==='lounge')workspace.innerHTML=Freeport.lounge(state,currentShelf());
     else workspace.innerHTML=U[page](state,page==='exchange'?exchangePort:period);
@@ -150,6 +150,10 @@
     }else if(kind==='marketPhase'){
       title='섹터 07 · '+MarketCycle.label(state);
       body=U.kv('현재 보정',MarketCycle.phase(state).detail)+U.kv('시장 방어',MarketCycle.defenseLabel(state))+'<p class="hint">변동 시장은 달력 기준 30일마다 평온 → 긴축 → 분쟁 순으로 전환합니다. 재무제표는 90일 단위로 집계합니다.</p>';
+      if(!MarketCycle.live(state)){
+        const today=MarketCycle.phase({...state,marketRules:'cycle',cycleSince:state.day});
+        body+=U.kv('지금 적용할 국면',today.name+' · '+today.detail)+'<p>선택하면 오늘부터 이 회사에 변동 시장 규칙을 계속 적용합니다. 보유 자산과 기존 결산 기록은 이어집니다.</p>'+U.btn('오늘부터 변동 시장 적용','activateMarket');
+      }
       if(state.marketRules==='classic')body+='<p>편입하면 다음 30일 주기부터 이 회사에 v1.1 시장 규칙이 계속 적용됩니다. 진행 중인 경매는 접수 당시 조건을 따릅니다.</p>'+U.btn('D'+(state.day+MarketCycle.left(state.day))+'부터 변동 시장 적용','enrollMarket');
     }else if(kind==='newCompany'){
       await refreshSlots();
@@ -260,6 +264,7 @@
           switchingCompany=true;
           try{await continueSlot('manual');}finally{switchingCompany=false;}
           return;
+        case 'activateMarket':if(modal?.kind==='marketPhase'){MarketCycle.activateToday(state);changed();}return;
         case 'enrollMarket':if(modal?.kind==='marketPhase'){MarketCycle.enroll(state);changed();}return;
         case 'marketPhase':await open('marketPhase');return;
         case 'auraExchange':nav('exchange');return;

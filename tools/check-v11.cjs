@@ -13,6 +13,35 @@ const fresh=(preset='free')=>E.newGame(preset,'cycle');
 const clone=s=>S.validate(JSON.parse(JSON.stringify(s)));
 function advance(s){let row;while(!row)row=E.step(s);return row;}
 function through(s,day){while(s.day<day)advance(s);}
+{
+  const freight=w.Freight;
+  const locked=E.newGame();assert.equal(freight.qualified(locked),false);
+  assert.throws(()=>freight.accept(locked,'relay'));
+  const archived=clone({...locked,campaign:{level:4}});
+  assert.equal(freight.qualified(clone(archived)),true);
+  const preDock={...archived};delete preDock.story;delete preDock.dockPage;
+  assert.equal(clone(preDock).dockPage,'done');
+  let s=E.newGame();s.cash=1e9;s.story.scene='completed';s.dockPage='done';
+  for(const r of s.markets)E.merge(s,r.id,true);
+  s.leisure.owned=L.catalog.map(i=>i.id);s.leisure.auction={invited:true,lot:null,history:[]};
+  s.day=72;delete s.marketRules;delete s.cycleSince;
+  s=clone(s);assert.equal(freight.nextCommission(s).id,'relay');
+  const assets=JSON.stringify([s.cash,s.planets,s.mergers,s.leisure.owned,s.history]);
+  M.activateToday(s);s=clone(s);
+  assert.equal(M.phase(s).id,'conflict');assert.equal(M.phase(s,71).id,'calm');
+  assert.equal(JSON.stringify([s.cash,s.planets,s.mergers,s.leisure.owned,s.history]),assets);
+  assert.throws(()=>M.activateToday(s));
+  assert.throws(()=>freight.accept(s,'beacon'));
+  for(const [id,fee] of [['relay',32000],['archive',51000],['beacon',78000]]){
+    freight.accept(s,id);s=clone(s);let paid=0;
+    while(s.freight)paid+=advance(s).contract;
+    assert.equal(paid,fee);assert.equal(advance(s).contract,0);s=clone(s);
+  }
+  assert.equal(s.sectorDeliveries,3);assert.equal(freight.nextCommission(s).id,'relay');
+  const pending=E.newGame();pending.day=50;M.enroll(pending);M.activateToday(pending);
+  assert.equal(M.phase(clone(pending)).id,'tight');
+  console.log('PASS veteran D72 save, original chapter 4, same-day markets, three paid commissions and next circuit.');
+}
 function settleLot(s){
   const lot=s.leisure.auction.lot;
   for(let n=0;n<300&&s.leisure.auction.lot===lot;n++)F.round(s,lot.id);

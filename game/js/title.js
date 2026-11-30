@@ -22,7 +22,7 @@ window.TitleScreen=(()=>{
     for(const slot of slots){
       const row=document.createElement('label'),radio=document.createElement('input'),info=document.createElement('small');
       row.className='title-slot';radio.type='radio';radio.name='resume-slot';radio.value=slot.id;
-      radio.disabled=!slot.saved;radio.checked=slot===ready;info.textContent=describe(slot);
+      radio.disabled=!slot.saved;radio.checked=slot===ready;info.textContent=describe(slot)+(slot.saved&&Freight.qualified(slot.saved)?' · 특별 운송 개방':'');
       row.append(radio,document.createTextNode(names[slot.id]),info);host.append(row);
     }
     document.getElementById('title-profile').textContent=profile;

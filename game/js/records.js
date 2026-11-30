@@ -3,6 +3,9 @@ window.Records=(()=>{
   // Dates are the local release dates in Korea. Commit references identify milestones
   // within a release, including deployment work that did not change its version.
   const history=[
+    {version:'1.2.1',date:'2026-11-30',title:'완주 기업 특별 운송',
+      updates:['완주 세이브로 이어하면 관제실에 특별 운송 계약이 열립니다. 세 의뢰를 차례로 인도하고 같은 회사로 다시 순회할 수 있습니다.','고정 시장이나 편입 대기 중인 회사도 오늘부터 변동 시장을 적용할 수 있습니다.'],
+      development:[['기존 회사 복원','예전 4장 도달 기록과 현재의 합병·거점·연구·수집·수첩 실적을 읽어 자격을 판정합니다. 특별 운임은 인도일에 한 번 결산합니다.']]},
     {version:'1.2.0',date:'2026-11-30',title:'Nullbit Studio와 시작 화면',
       updates:['픽셀 스캔과 시안 도트로 Nullbit Studio 인트로를 구성했습니다. 클릭·Space·Enter·Esc로 건너뛰고 시작 화면에서 다시 볼 수 있습니다.','자동·수동 슬롯과 계정 상태를 확인한 뒤 이어하기 또는 새 회사를 선택합니다. 기존 회사 교체는 프리셋과 시장 규칙을 선택한 뒤 확정합니다.','시작 화면과 관제실이 같은 업데이트 기록과 개발 일지를 엽니다.'],
       development:[['부팅과 결산 분리','인트로와 시작 메뉴에서는 날짜와 자동 저장이 멈춥니다. 저장된 회사를 선택한 뒤 도크 인계나 관제실을 엽니다.'],['슬롯 보호','세이브 version 1과 계정별 슬롯 경로를 유지합니다. 손상된 슬롯을 별도로 표시하고 회사 교체 전 저장 대상을 확인합니다.']]},

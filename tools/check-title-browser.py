@@ -135,6 +135,32 @@ def check(browser, url, capture):
     expect(page.locator("#dock-dialog")).to_be_visible()
     assert slot(auto) == "broken" and slot(manual) == before
     assert slot("orbital-capital.v1.user-11111111-1111-1111-1111-111111111111-auto")
+    # Return to the guest profile and install a pre-ruleset, fully cleared save.
+    page.evaluate("""() => {
+      sessionStorage.clear();
+      const s=Economy.newGame();s.day=72;s.cash=1e9;s.story.scene='completed';s.dockPage='done';
+      for(const r of s.markets)Economy.merge(s,r.id,true);
+      s.leisure.owned=Leisure.catalog.map(i=>i.id);
+      s.leisure.auction={invited:true,lot:null,history:[]};
+      delete s.marketRules;delete s.cycleSince;
+      localStorage.setItem('orbital-capital.v1.auto',JSON.stringify(s));
+    }""")
+    boot()
+    expect(page.locator("#title-slots")).to_contain_text("특별 운송 개방")
+    act("titleContinue").click()
+    expect(page.locator("#management-benefits")).to_contain_text("완주 기업 특별 운송")
+    page.locator('#management-benefits [data-act="marketPhase"]').click()
+    act("activateMarket").click()
+    expect(page.locator("#dialog-title")).to_contain_text("분쟁")
+    page.keyboard.press("Escape")
+    page.locator('#management-benefits [data-nav="freight"]').click()
+    page.locator('[data-act="freightAccept"][data-id="relay"]').click()
+    expect(page.locator("#workspace")).to_contain_text("관문 중계기 → 탈로스")
+    boot()
+    act("titleContinue").click()
+    expect(page.locator("#market-phase")).to_contain_text("분쟁")
+    page.locator('#management-benefits [data-nav="freight"]').click()
+    expect(page.locator('[data-act="freightAccept"][data-id="relay"]')).to_be_disabled()
     assert not errors, errors
     context.close()
     print("PASS intro, replay, title pause, records, preset confirmation, manual recovery, account isolation, mobile layout")

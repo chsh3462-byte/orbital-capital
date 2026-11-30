@@ -3,7 +3,7 @@
   const D=GameData,E=Economy,U=UI,P=PixelArt,$=q=>document.querySelector(q);
   let state,page='dashboard',period='day',speed=1,paused=false,clock=0,playTime=0,last=performance.now(),modal=null;
   let saveEnabled=true,toastTimer,animationBatch=0,lastPaint=-1,saveQueue=Promise.resolve();
-  let switchingCompany=false,slots=[],introTimer,openAccount;
+  let frameRunning=false,switchingCompany=false,slots=[],introTimer,openAccount;
   const playing=()=>document.body.dataset.screen==='game';
   const selectedSlot=()=>slots.find(slot=>slot.id===document.querySelector('[name="resume-slot"]:checked')?.value);
   async function refreshSlots(){
@@ -15,9 +15,9 @@
     if(document.body.dataset.screen!=='intro')return;
     clearTimeout(introTimer);document.body.dataset.screen='title';
     $('#game-title').focus({preventScroll:true});
-    if(sessionStorage.getItem('orbital.account.reopen')){
-      sessionStorage.removeItem('orbital.account.reopen');openAccount();
-    }
+    try{
+      if(sessionStorage.getItem('orbital.account.reopen')){sessionStorage.removeItem('orbital.account.reopen');openAccount();}
+    }catch{/* Local play is still available when session storage is blocked. */}
   }
   function startIntro(){
     document.body.dataset.screen='intro';$('#studio-intro').focus({preventScroll:true});
@@ -243,6 +243,7 @@
   function restoreCompany(loaded){
     document.body.dataset.screen='game';
     last=performance.now();
+    if(!frameRunning){frameRunning=true;requestAnimationFrame(frame);}
     $('#title-message').textContent='';
     state=loaded;spinEnd=0;clock=0;playTime=0;map.pulses=[];map.transit=0;saveEnabled=true;
     nav('dashboard');
@@ -465,7 +466,7 @@
   dialog.addEventListener('close',()=>{if(!dialog.open){modal=null;refreshAura();}});
   function frame(now){
     const dt=Math.min(.25,Math.max(0,(now-last)/1000));last=now;
-    if(!playing()){requestAnimationFrame(frame);return;}
+    if(!playing()){frameRunning=false;return;}
     const sim=paused||dock.open||Handover.current(state)?.choices||modal||$('#account-dialog').open||document.hidden?0:dt*speed;
     playTime+=sim;clock+=sim;
     if(clock>=3){clock-=3;const priorScene=state.story?.scene;const row=E.step(state);if(priorScene==='tutorial_02'&&state.story.scene==='tutorial_03')notify('첫 운송선이 출항했습니다.');if(row){map.payout(row.net+row.research+row.marketing);auto();}render();}
@@ -497,5 +498,4 @@
   startIntro();
   TitleScreen.scene($('#title-orbit'));
   await refreshSlots();
-  requestAnimationFrame(frame);
 })();

@@ -1,0 +1,141 @@
+"""Exercise the real startup flow with Playwright and Chromium, offline by default."""
+import argparse
+from pathlib import Path
+from playwright.sync_api import sync_playwright, expect
+
+
+def check(browser, url, capture):
+    context = browser.new_context(viewport={"width": 1280, "height": 820})
+    page = context.new_page()
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    auto = "orbital-capital.v1.auto"
+    manual = "orbital-capital.v1.manual"
+
+    def act(name):
+        return page.locator(f'button[data-act="{name}"]:visible')
+
+    def slot(key):
+        return page.evaluate("(key) => localStorage.getItem(key)", key)
+
+    def screen(name):
+        expect(page.locator("body")).to_have_attribute("data-screen", name)
+
+    def start(preset):
+        act("newCompany").click()
+        page.locator(f'[data-act="selectPreset"][data-id="{preset}"]').click()
+
+    def boot(key="Escape"):
+        page.goto(url)
+        screen("intro")
+        page.keyboard.press(key)
+        screen("title")
+
+    boot()
+    expect(act("titleContinue")).to_be_disabled()
+    expect(page.locator("#title-slots")).to_contain_text("비어 있음")
+    if capture:
+        page.screenshot(path=str(capture))
+    for key in ("Space", "Enter", "Escape"):
+        act("introReplay").click()
+        screen("intro")
+        page.keyboard.press(key)
+        screen("title")
+    act("introReplay").click()
+    page.locator("#studio-intro").click(position={"x": 8, "y": 8})
+    screen("title")
+    act("introReplay").click()
+    screen("title")  # automatic completion
+    for section in ("updates", "development"):
+        page.locator(f'#title-screen [data-act="logs"][data-id="{section}"]').click()
+        expect(page.locator("#dialog-body")).to_contain_text("v1.2.0")
+        expect(page.locator("#dialog-body")).to_contain_text("v0.1.0")
+        page.keyboard.press("Escape")
+    act("titleAccount").click()
+    expect(page.locator("#rank-cash")).to_have_text("회사 기록 없음")
+    page.locator("#account-close").click()
+    start("debt")
+    page.keyboard.press("Escape")
+    assert slot(auto) is None and slot(manual) is None
+    start("debt")
+    expect(page.locator("#market-rules")).to_have_value("cycle")
+    act("startCompany").click()
+    screen("game")
+    expect(page.locator("#market-phase")).to_contain_text("평온")
+    page.locator('#dashboard [data-act="logs"][data-id="development"]').click()
+    expect(page.locator("#dialog-body")).to_contain_text("v1.2.0")
+    page.keyboard.press("Escape")
+    act("toTitle").click()
+    screen("title")
+    before = slot(auto)
+    page.clock.install()
+    page.clock.fast_forward(60000)
+    assert slot(auto) == before
+    start("broker")
+    expect(act("startCompany")).to_be_disabled()
+    expect(page.locator("#preserve-auto")).to_be_checked()
+    page.locator("#replace-auto").check()
+    page.keyboard.press("Escape")
+    assert slot(auto) == before and slot(manual) is None
+    start("broker")
+    page.locator("#market-rules").select_option("classic")
+    page.locator("#replace-auto").check()
+    act("startCompany").click()
+    screen("game")
+    assert slot(manual) == before
+    expect(page.locator("#market-phase")).to_contain_text("고정 시장")
+    act("toTitle").click()
+    screen("title")
+    broker = slot(auto)
+    page.locator('input[value="manual"]').check()
+    act("titleContinue").click()
+    expect(page.locator("#dialog-title")).to_have_text("수동 저장에서 이어하기")
+    page.keyboard.press("Escape")
+    assert slot(auto) == broker and slot(manual) == before
+    act("titleContinue").click()
+    act("resumeConfirm").click()
+    screen("game")
+    expect(page.locator("#market-phase")).to_contain_text("평온")
+    act("toTitle").click()
+    screen("title")
+    page.evaluate("(k) => localStorage.setItem(k, 'broken')", auto)
+    boot()
+    expect(page.locator("#title-slots")).to_contain_text("읽기 오류")
+    expect(page.locator('input[value="auto"]')).to_be_disabled()
+    expect(page.locator('input[value="manual"]')).to_be_checked()
+    start("free")
+    expect(act("startCompany")).to_be_disabled()
+    assert page.locator("#preserve-auto").count() == 0
+    page.keyboard.press("Escape")
+    assert slot(auto) == "broken" and slot(manual) == before
+    page.set_viewport_size({"width": 375, "height": 812})
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    act("titleAccount").click()
+    expect(page.locator("#rank-cash")).to_contain_text("CR")
+    page.locator("#account-close").click()
+    page.evaluate("""() => sessionStorage.setItem('orbital.account.session',JSON.stringify({
+      user:{id:'11111111-1111-1111-1111-111111111111',name:'테스트 대표'}, token:'a'.repeat(64),server:'http://127.0.0.1:8717'}))""")
+    boot()
+    expect(page.locator("#title-profile")).to_have_text("테스트 대표")
+    expect(act("titleContinue")).to_be_disabled()
+    start("free")
+    act("startCompany").click()
+    screen("game")
+    expect(page.locator("#dock-dialog")).to_be_visible()
+    assert slot(auto) == "broken" and slot(manual) == before
+    assert slot("orbital-capital.v1.user-11111111-1111-1111-1111-111111111111-auto")
+    assert not errors, errors
+    context.close()
+    print("PASS intro, replay, title pause, records, preset confirmation, manual recovery, account isolation, mobile layout")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--url", default=(Path(__file__).resolve().parents[1] / "game/index.html").as_uri())
+    parser.add_argument("--chrome", help="Installed Chromium/Chrome executable")
+    parser.add_argument("--capture", type=Path, help="Save the verified desktop title screen")
+    args = parser.parse_args()
+    with sync_playwright() as p:
+        browser = p.chromium.launch(executable_path=args.chrome)
+        check(browser, args.url, args.capture)
+        browser.close()

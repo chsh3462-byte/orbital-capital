@@ -1,6 +1,9 @@
 # 오르빗 캐피탈 개발 로그
 
-## 2026-11-30 · v1.2.0 Nullbit Studio 시작 화면
+## 2026-11-30 · v1.2.0 Nullbit Studio 시작 화면 · 공개 완료
+
+- [Pages 배포 및 기존 회귀 검사](https://github.com/chsh3462-byte/orbital-capital/actions/runs/46331123100) 성공. [공개판](https://chsh3462-byte.github.io/orbital-capital/)에서 인트로 자동 종료·스킵·다시 보기, 두 슬롯 선택과 교체 동의, 계정별 저장 분리, 모바일 메뉴와 연표 열람을 검증했습니다.
+- [v1.1 대비 변경 코드](https://github.com/chsh3462-byte/orbital-capital/compare/1972544...fd92602) · [확인 체크리스트](README.md#v120-시작-화면).
 
 - 착수 · v1.1 공개 커밋 1972544에서 시작했습니다. 인트로와 시작 메뉴를 관제실 시계에서 분리하고, 기존 두 슬롯을 읽기 전용으로 요약한 뒤 진입하도록 작업합니다.
 

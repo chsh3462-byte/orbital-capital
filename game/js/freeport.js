@@ -13,6 +13,28 @@ window.Freeport=(()=>{
     {name:'유도경',style:'문서·옥새 수집 · 중간 폭 인상',forms:['tablet','seal'],legacy:['key','mask']},
     {name:'한시온',style:'항해 유물 수집 · 큰 폭 인상',forms:['dial','fork','gate'],legacy:['astrolabe','echo','compass','bell']}
   ];
+  const alliances=buyers.map((name,i)=>name+' + '+buyers[(i+1)%3]);
+  const member=(pair,i)=>pair!==null&&(i===pair||i===(pair+1)%3);
+  const validPair=p=>p===null||Number.isInteger(p)&&p>=0&&p<3;
+  function migrateLot(lot){
+    if(lot.alliance===undefined)lot.alliance=null;
+    if(lot.fatigue===undefined)lot.fatigue=null;
+    if(lot.distress===undefined)lot.distress=false;
+  }
+  function institution(lot,i){
+    const pair=lot.alliance;
+    if(!member(pair,i))return {name:buyers[i],budget:lot.quotes[i],raise:i};
+    if(i!==pair)return null;
+    const partner=(i+1)%3;
+    return {name:alliances[pair],budget:lot.quotes[i]+lot.quotes[partner],raise:i+partner+1};
+  }
+  function outlook(lot){
+    const messages=[];
+    if(lot.alliance!==null)messages.push('공동 입찰 · '+alliances[lot.alliance]+' (예산 합산)');
+    if(lot.fatigue!==null)messages.push('직전 고가 낙찰 · '+alliances[lot.fatigue]+' 개별 예산 45% 축소');
+    if(lot.distress)messages.push('긴축 급매 위탁 · 감정가의 65%부터 제안');
+    return messages.length?'<p class="hint">'+messages.join(' / ')+'</p>':'';
+  }
   const bidderName=who=>who==='player'?'나':buyers.includes(who)?bidders[buyers.indexOf(who)].name+' · '+who:who||'없음';
   function shipSpec(id){return Registry.ships[id][1]+' · '+Registry.gradeName(id);}
   const relics=()=>Leisure.catalog.filter(i=>Leisure.source(i)==='auction');
@@ -22,21 +44,23 @@ window.Freeport=(()=>{
   function validAuction(l){
     const a=l.auction;
     if(!a||typeof a.invited!=='boolean'||!Array.isArray(a.history)||a.history.length>24)return false;
-    if(!a.history.every(h=>h&&isRelic(h.id)&&amount(h.day)&&h.day>0&&amount(h.amount)&&amount(h.bid)&&(h.winner==='player'||buyers.includes(h.winner)||h.winner==='유찰')))return false;
+    if(!a.history.every(h=>h&&isRelic(h.id)&&amount(h.day)&&h.day>0&&amount(h.amount)&&amount(h.bid)&&(h.winner==='player'||buyers.includes(h.winner)||alliances.includes(h.winner)||h.winner==='유찰')))return false;
     if(!a.invited)return a.lot===null&&!a.history.length;
     const lot=a.lot;
     if(!lot)return relics().every(i=>l.owned.includes(i.id));
     if(!isRelic(lot.id)||l.owned.includes(lot.id)||!amount(lot.close)||lot.close<1||!amount(lot.bid))return false;
     const reserve=Leisure.get(lot.id).price;
-    const who=x=>x===null||x==='player'||buyers.includes(x);
+    if(!validPair(lot.alliance)||!validPair(lot.fatigue)||typeof lot.distress!=='boolean'||(lot.alliance!==null&&lot.fatigue!==null))return false;
+    const who=x=>x===null||x==='player'||buyers.includes(x)&&!member(lot.alliance,buyers.indexOf(x))||(lot.alliance!==null&&x===alliances[lot.alliance]);
     return [lot.start,lot.current,lot.turn,lot.quiet,lot.lastPlayer].every(amount)&&lot.quiet<2
       && ['ready','live'].includes(lot.stage)&&who(lot.leader)&&lot.start%1000===0&&lot.start>=floorPrice(reserve)&&lot.start<=reserve*2
       && (lot.leader===null?lot.current===0:lot.current>=lot.start)&&lot.bid===(lot.leader==='player'?lot.current:0)
       && (lot.stage==='live'||(!lot.leader&&!lot.current&&!lot.turn))&&Array.isArray(lot.log)&&lot.log.length<=12
-      && lot.log.every(entry=>who(entry.who)&&amount(entry.value))&&Array.isArray(lot.quotes)&&lot.quotes.length===buyers.length&&lot.quotes.every(v=>amount(v)&&v>=reserve);
+      && lot.log.every(entry=>who(entry.who)&&amount(entry.value))&&Array.isArray(lot.quotes)&&lot.quotes.length===buyers.length&&lot.quotes.every((v,i)=>amount(v)&&v>=(member(lot.fatigue,i)?Math.floor(reserve*.55/1000)*1000:reserve));
   }
   const floorPrice=price=>Math.ceil(price/2000)*1000;
   function prepare(lot){
+    migrateLot(lot);
     const held=lot.bid;
     return Object.assign(lot,{stage:held?'live':'ready',start:Leisure.get(lot.id).price,current:held,leader:held?'player':null,turn:0,quiet:0,lastPlayer:held,log:held?[{who:'player',value:held}]:[]});
   }
@@ -51,7 +75,22 @@ window.Freeport=(()=>{
       const premium=(key%41+(preferred?16:0))/100;
       return Math.ceil(item.price*(1+premium)/1000)*1000;
     });
-    return prepare({id:item.id,close:s.day+3,bid:0,quotes});
+    const lot=prepare({id:item.id,close:s.day+3,bid:0,quotes});
+    if(MarketCycle.live(s)){
+      const last=s.leisure.auction.history[0];
+      const roll=tag=>MarketCycle.roll(s,tag+'/'+item.id+'/'+(last?.id||'')+'/'+(last?.amount||0));
+      if(last?.winner==='player'&&roll('alliance')<.50)lot.alliance=Math.floor(roll('members')*3);
+      const prior=alliances.indexOf(last?.winner);
+      if(prior>=0&&last.amount>=Leisure.get(last.id).price*1.5){
+        lot.fatigue=prior;
+        lot.quotes=quotes.map((q,i)=>member(prior,i)?Math.floor(q*55/100000)*1000:q);
+      }
+      if(MarketCycle.tight(s)&&roll('liquidate')<.50){
+        lot.distress=true;
+        lot.start=Math.ceil(item.price*.65/1000)*1000;
+      }
+    }
+    return lot;
   }
   function invite(s){
     const a=s.leisure.auction;
@@ -80,11 +119,12 @@ window.Freeport=(()=>{
     const lot=currentLot(s,id,'live'),a=s.leisure.auction,min=minimum(lot);
     for(let n=0;n<buyers.length;n++){
       const i=(lot.turn+n)%buyers.length;
-      if(lot.leader===buyers[i]||lot.quotes[i]<min)continue;
+      const bidder=institution(lot,i);
+      if(!bidder||lot.leader===bidder.name||bidder.budget<min)continue;
       const step=Math.max(1000,Math.round(lot.start*.02/1000)*1000);
-      const value=lot.leader?Math.min(lot.quotes[i],min+i*step):min;
+      const value=lot.leader?Math.min(bidder.budget,min+bidder.raise*step):min;
       if(lot.bid){s.cash+=lot.bid;lot.bid=0;}
-      place(lot,buyers[i],value);lot.turn=(i+1)%buyers.length;lot.close=s.day+1;return;
+      place(lot,bidder.name,value);lot.turn=(i+1)%buyers.length;lot.close=s.day+1;return;
     }
     lot.quiet++;lot.close=s.day+1;
     if(lot.quiet<2)return;
@@ -145,7 +185,7 @@ window.Freeport=(()=>{
     let body='<p class="empty">모든 위탁 유물이 개인 보관고에 인도되었습니다.</p>';
     if(a.lot){
       const lot=a.lot,i=Leisure.get(lot.id);
-      body=U.kv('낙찰 협상 환급',Math.round(Expansion.auctionRebate(s)*100)+'% · 낙찰 후 지급')+'<section class="auction-lot"><div class="lot-picture">'+PixelArt.thumb(i.art,135)+'</div><div><small>현재 위탁품 · 초대제 호가 경매</small><h2>'+i.name+'</h2><p>'+i.origin+'</p>'+U.kv('감정가',U.money(i.price))+U.kv(lot.stage==='ready'?'제안 시작가':'현재 호가',U.money(lot.current||lot.start))+U.kv('최고 입찰자',lot.leader==='player'?'나':lot.leader||'없음')+U.btn(lot.stage==='ready'?'시작가 정하기':'경매석 입장','auctionBid',lot.id)+'</div></section>';
+      body=outlook(lot)+U.kv('낙찰 협상 환급',Math.round(Expansion.auctionRebate(s)*100)+'% · 낙찰 후 지급')+'<section class="auction-lot"><div class="lot-picture">'+PixelArt.thumb(i.art,135)+'</div><div><small>현재 위탁품 · 초대제 호가 경매</small><h2>'+i.name+'</h2><p>'+i.origin+'</p>'+U.kv('감정가',U.money(i.price))+U.kv(lot.stage==='ready'?'제안 시작가':'현재 호가',U.money(lot.current||lot.start))+U.kv('최고 입찰자',lot.leader==='player'?'나':lot.leader||'없음')+U.btn(lot.stage==='ready'?'시작가 정하기':'경매석 입장','auctionBid',lot.id)+'</div></section>';
     }
     const list=relics(),start=list.findIndex(i=>i.id===a.lot?.id);
     const upcoming=list.map((_,n)=>list[(start+1+n)%list.length]).filter(i=>i.id!==a.lot?.id&&!s.leisure.owned.includes(i.id)).slice(0,3);
@@ -188,15 +228,15 @@ window.Freeport=(()=>{
   function bidView(s){
     const lot=s.leisure.auction.lot,i=Leisure.get(lot.id),U=UI;
     const label=bidderName;
-    if(lot.stage==='ready')return artDetail(i)+U.kv('감정가',U.money(i.price))+
-      '<p class="hint">감정가의 50~200%에서 시작가를 정하세요. 사흘간 개시하지 않으면 감정가로 시작합니다.</p><label class="field">시작가 (CR)<input id="auction-offer" type="number" min="'+floorPrice(i.price)+'" max="'+i.price*2+'" step="1000" value="'+lot.start+'"></label>'+U.btn('경매 개시','startAuction',i.id);
+    if(lot.stage==='ready')return outlook(lot)+artDetail(i)+U.kv('감정가',U.money(i.price))+
+      '<p class="hint">감정가의 50~200%에서 시작가를 정하세요. 사흘간 개시하지 않으면 제안 시작가로 시작합니다.</p><label class="field">시작가 (CR)<input id="auction-offer" type="number" min="'+floorPrice(i.price)+'" max="'+i.price*2+'" step="1000" value="'+lot.start+'"></label>'+U.btn('경매 개시','startAuction',i.id);
     const min=minimum(lot);
-    return '<p class="hint">은고래 재단은 최소 호가로, 구항 기록관과 제9항로 유족회는 더 큰 폭으로 응찰합니다. 호가가 두 번 연속 없으면 마감합니다. 경매석 밖에서는 하루에 한 차례 진행합니다.</p>'+
-      U.table(['응찰자','소속','선호품 · 입찰 성향'],bidders.map((b,i)=>[b.name,buyers[i],b.style]))+
+    return outlook(lot)+'<p class="hint">은고래 재단은 최소 호가로, 구항 기록관과 제9항로 유족회는 더 큰 폭으로 응찰합니다. 호가가 두 번 연속 없으면 마감합니다. 경매석 밖에서는 하루에 한 차례 진행합니다.</p>'+
+      U.table(['응찰자','소속','선호품 · 입찰 성향'],bidders.map((b,i)=>[b.name,buyers[i],member(lot.alliance,i)?'연합 대표 공동 호가':b.style]))+
       U.kv('시작가',U.money(lot.start))+U.kv('최고가 · 입찰자',U.money(lot.current)+' · '+label(lot.leader))+U.kv('내 예치액',U.money(lot.bid))+
       '<label class="field">내 호가 (CR)<input type="number" id="auction-offer" min="'+min+'" step="1000" value="'+min+'"></label><div class="action-row">'+U.btn('호가 제출','submitBid',i.id,lot.leader==='player'||s.cash<min)+U.btn('다음 호가 듣기','auctionRound',i.id,false,false)+'</div>'+
       (lot.quiet?'<p class="hint">추가 호가 없음 · 마지막 호출</p>':'')+
       U.panel('경매석 기록',lot.log.length?U.table(['입찰자','호가'],lot.log.map(e=>[label(e.who),U.money(e.value)])):'<p class="padded">첫 호가를 기다립니다.</p>');
   }
-  return {venues,emptyAuction,validAuction,nextLot,invite,prepare,start,bid,round,closeAuction,lounge,port,itemView,bidView};
+  return {venues,emptyAuction,validAuction,migrateLot,nextLot,invite,prepare,start,bid,round,closeAuction,lounge,port,itemView,bidView};
 })();

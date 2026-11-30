@@ -128,6 +128,7 @@
     if(kind==='marketPhase'){
       title='섹터 07 · '+MarketCycle.label(state);
       body=U.kv('현재 보정',MarketCycle.phase(state).detail)+U.kv('시장 방어',MarketCycle.defenseLabel(state))+'<p class="hint">변동 시장은 달력 기준 30일마다 평온 → 긴축 → 분쟁 순으로 전환합니다. 재무제표는 90일 단위로 집계합니다.</p>';
+      if(state.marketRules==='classic')body+='<p>편입하면 다음 30일 주기부터 이 회사에 v1.1 시장 규칙이 계속 적용됩니다. 진행 중인 경매는 접수 당시 조건을 따릅니다.</p>'+U.btn('D'+(state.day+MarketCycle.left(state.day))+'부터 변동 시장 적용','enrollMarket');
     }else if(kind==='newCompany'){
       title='새 회사 · 경영 프리셋';body=Expansion.presetsView(!firstCompany);
     }else if(kind==='confirmCompany'){
@@ -210,6 +211,7 @@
     try{
       if(a)aura.clearIssue();
       switch(a){
+        case 'enrollMarket':if(modal?.kind==='marketPhase'){MarketCycle.enroll(state);changed();}return;
         case 'marketPhase':await open('marketPhase');return;
         case 'auraExchange':nav('exchange');return;
         case 'dockOpen':beginDock();return;

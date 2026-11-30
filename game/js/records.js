@@ -3,6 +3,9 @@ window.Records=(()=>{
   // Dates are the local release dates in Korea. Commit references identify milestones
   // within a release, including deployment work that did not change its version.
   const history=[
+    {version:'1.1.0',date:'2026-11-30',title:'시장 반격과 경제 국면',
+      updates:['30일 국면, 통합 완료 기업 수에 반응하는 시장 방어 태세, 직전 낙찰을 기억하는 재단 연합을 추가했습니다. 날짜 옆 국면 배지에서 적용 수치와 편입 일정을 확인하세요.'],
+      development:[['세이브와 회계','고정 시장의 90일 기준선과 자동·수동 슬롯을 유지합니다. 30일 국면 전환과 90일 재무제표 결산은 독립적으로 진행합니다.'],['경매','위탁할 때 연합·예산·급매 시작가를 확정합니다. 저장하거나 경매석을 다시 열어도 재추첨하지 않습니다.']]},
     {version:'1.0.0',date:'2026-11-28',title:'경영 특전과 도전 프리셋',
       updates:['8개 상장사 합병 특전, 세 가지 도전 스타트, 150종 수집 보너스와 전시 비행선 유람 매출, 경영 성적표와 이전 회사 기록을 추가했습니다.'],
       development:[['기존 회사 호환','저장 version 1과 슬롯을 유지하며 합병·소장품에서 특전을 계산합니다. 기존 회사에는 경과일 추정과 시작 순자산 미상 표시를 적용합니다.'],['결산과 밸런스','통합 비용 18% 유지. 구조조정 부채 일 이자 0.15%, 경매 협상 환급 최대 10%, 습격 방어 최대 97%.']]},

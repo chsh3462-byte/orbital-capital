@@ -61,7 +61,7 @@ window.Expansion=(()=>{
     s.management.initialWorth=worth(s);s.management.auctionIncome=0;s.runArchive=[];
     Economy.note(s,'system',p.name+' 시작',p.desc);
   }
-  function interest(s){return s.management?.debt?Math.ceil(s.management.debt*(MarketCycle.tight(s)?345:300)/200000):0;}
+  function interest(s){return s.management?.debt?(MarketCycle.tight(s)?Math.ceil(s.management.debt*345/200000):Math.ceil(s.management.debt*.0015)):0;}
   function repay(s,n){
     if(!Number.isSafeInteger(n)||n<1||n>(s.management?.debt||0))throw Error('부채 잔액 이내의 정수 상환액을 입력하세요.');
     Economy.charge(s,n);s.management.debt-=n;

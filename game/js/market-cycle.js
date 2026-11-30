@@ -5,8 +5,8 @@ window.MarketCycle=(()=>{
     {id:'tight',name:'긴축',detail:'함대·행성 유지비와 이자 +15% · 현물 급매 및 경매 할인 위탁'},
     {id:'conflict',name:'분쟁',detail:'지정 항로 습격 +10%p · 군수품 소비지 매도가 +18% · 방어 현상금 250 CR'}
   ];
-  const live=s=>s?.marketRules==='cycle';
-  const phase=(s,day=s.day)=>phases[live(s)?Math.floor((Math.max(1,day)-1)/30)%3:0];
+  const live=(s,day=s?.day)=>s?.marketRules==='cycle'&&day>=(s.cycleSince??1);
+  const phase=(s,day=s.day)=>phases[live(s,day)?Math.floor((Math.max(1,day)-1)/30)%3:0];
   const left=day=>30-(day-1)%30;
   const tight=s=>phase(s).id==='tight';
   const defense=s=>live(s)?Math.min(3,Math.floor(s.markets.filter(r=>r.acquired).length/2)):0;
@@ -22,8 +22,15 @@ window.MarketCycle=(()=>{
     return ((hash^(hash>>>13))>>>0)/4294967296;
   }
   function label(s){
+    if(s.marketRules==='cycle'&&!live(s))return '평온 · D'+s.cycleSince+' 편입';
     return live(s)?phase(s).name+' · '+left(s.day)+'일 남음':'평온 · 고정 시장';
   }
+  function enroll(s){
+    if(s.marketRules!=='classic')throw Error('변동 시장 편입이 이미 설정됐습니다.');
+    s.cycleSince=s.day+left(s.day);
+    s.marketRules='cycle';
+    Economy.note(s,'event','변동 시장 편입 예약','D'+s.cycleSince+' 첫 적용');
+  }
   function defenseLabel(s){return '독점 경계 '+defense(s)+'단계 · 시가총액 할증 +'+premium(s)+'%';}
-  return {live,phase,left,tight,defense,premium,defenseFee,rivalPort,military,roll,label,defenseLabel};
+  return {enroll,live,phase,left,tight,defense,premium,defenseFee,rivalPort,military,roll,label,defenseLabel};
 })();

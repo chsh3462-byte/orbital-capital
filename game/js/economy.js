@@ -11,7 +11,7 @@ window.Economy = (() => {
   }
   function newGame(preset='free',marketRules='classic') {
     if(!['cycle','classic'].includes(marketRules))throw Error('지원하지 않는 시장 규칙입니다.');
-    const s={marketRules,story:Handover.initial(1),version:1,day:1,tick:0,cash:82000,seed:179839,rep:58,realized:0,expenses:{research:0,marketing:0},tech:{warp:0,cargo:0,core:0,ai:0,shield:0},ads:[],event:null,
+    const s={marketRules,cycleSince:1,story:Handover.initial(1),version:1,day:1,tick:0,cash:82000,seed:179839,rep:58,realized:0,expenses:{research:0,marketing:0},tech:{warp:0,cargo:0,core:0,ai:0,shield:0},ads:[],event:null,
       planets:D.planets.map(p=>({id:p.id,owner:p.owner,buildings:p.owner?['spaceport']:[]})),
       markets:D.rivals.map(r=>({id:r.id,price:r.price,prev:r.price,history:[r.price],shares:0,basis:0,acquired:false,weight:r.weight})),
       frontier:1,security:Escort.initial(),dealSerial:0,exchange:Commerce.initial(),hr:Staff.initial(),freight:null,leisure:Leisure.initial(),history:[],quarters:[],mergers:[],logs:[]};

@@ -44,7 +44,8 @@ def check(browser, url, capture):
     cold.close()
     boot()
     expect(act("titleContinue")).to_be_disabled()
-    expect(page.locator("#title-slots")).to_contain_text("비어 있음")
+    # The title shell can be skipped while a first-time web visit is still loading game scripts.
+    expect(page.locator("#title-slots")).to_contain_text("비어 있음", timeout=30000)
     if capture:
         page.screenshot(path=str(capture))
     for key in ("Space", "Enter", "Escape"):
@@ -194,7 +195,7 @@ def check(browser, url, capture):
     expect(page.locator('#node-labels button',has_text='오팔')).to_be_visible()
     assert not errors, errors
     context.close()
-    print("PASS intro, replay, title pause, records, preset confirmation, manual recovery, account isolation, mobile layout")
+    print("PASS title, slots, account isolation, mobile layout, D205 galaxy maps, cross-galaxy route, stock quote and difficulty")
 
 
 if __name__ == "__main__":

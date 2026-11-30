@@ -156,7 +156,7 @@ window.Economy = (() => {
     note(s,'market',id+(buy?' 주식 매수':' 주식 매도'),n+'주 · '+r.price.toLocaleString()+' CR');
   }
   function integrationCost(r){return 18*r.price;}
-  function mergerCost(r,hostile,s){ return Math.ceil((100-r.shares)*r.price*(hostile?1.30:1))+integrationCost(r)+MarketCycle.defenseFee(s,r);}
+  function mergerCost(r,hostile,s){return Math.ceil((100-r.shares)*r.price*(hostile?1.30:1))+integrationCost(r)+MarketCycle.defenseFee(s,r);}
   function merge(s,id,hostile){
     const r=s.markets.find(r=>r.id===id);
     if(!r||r.acquired)throw Error('거래가 종료된 기업입니다.');

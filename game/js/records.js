@@ -51,8 +51,9 @@ window.Records=(()=>{
     if(!Object.hasOwn(sections,section))section='operations';
     const controls='<div class="record-controls" role="group" aria-label="기록 종류">'+Object.entries(sections).map(([id,name])=>
       '<button class="tab '+(section===id?'active':'')+'" data-act="recordSection" data-id="'+id+'" aria-pressed="'+(section===id)+'">'+name+'</button>').join('')+'</div>';
+    const liveLog=section==='development'&&!window.desktopSaves?'<p class="padded"><a href="https://github.com/chsh3462-byte/orbital-capital/blob/update/market-counterplay/DEVLOG.md" target="_blank" rel="noopener noreferrer">GitHub 개발 진행 로그 ↗</a></p>':'';
     if(section==='operations')return controls+Expansion.scoreView(state)+Expansion.debtView(state)+UI.logs(state.logs);
-    return controls+history.map((r,i)=>{
+    return controls+liveLog+history.map((r,i)=>{
       const body=section==='updates'?'<ul>'+r.updates.map(note=>'<li>'+note+'</li>').join('')+'</ul>':
         r.development.map(([title,note,commit])=>'<section><h4>'+title+(commit?' <code>'+commit+'</code>':'')+'</h4><p>'+note+'</p></section>').join('');
       return '<details class="release-record" '+(i===0?'open':'')+'><summary><span>v'+r.version+' · '+r.title+'</span><time datetime="'+r.date+'">'+r.date+'</time></summary><div>'+body+'</div></details>';

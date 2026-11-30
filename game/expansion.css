@@ -4,3 +4,7 @@
 .score-metrics strong{display:block;font-size:18px;line-height:1.6;margin-top:6px;overflow-wrap:anywhere}
 #management-benefits{margin-bottom:20px}
 #management-benefits details{margin-top:12px}
+#market-phase{color:var(--accent);border-color:#345c56;background:#142923;white-space:nowrap}
+#market-phase[data-phase=tight]{color:#f1d397;border-color:#715b37;background:#2a241b}
+#market-phase[data-phase=conflict]{color:#f6b6ab;border-color:#80534e;background:#302122}
+@media(max-width:760px){.top{flex-wrap:wrap}.clockbar{flex-wrap:wrap;max-width:100%}}

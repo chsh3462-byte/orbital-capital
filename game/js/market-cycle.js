@@ -12,7 +12,10 @@ window.MarketCycle=(()=>{
   const defense=s=>live(s)?Math.min(3,Math.floor(s.markets.filter(r=>r.acquired).length/2)):0;
   const premium=s=>[0,5,12,20][defense(s)];
   const defenseFee=(s,r)=>r.price*premium(s); // 100 issued shares times the percentage of market cap.
-  const rivalPort=(s,id)=>s.markets.some(r=>!r.acquired&&r.id===s.planets.find(p=>p.id===id)?.owner);
+  function rivalPort(s,id){
+    const owner=s.planets.find(p=>p.id===id)?.owner;
+    return s.markets.some(r=>!r.acquired&&r.id===owner);
+  }
   const military=(s,g,place,day)=>phase(s,day).id==='conflict'&&g.hub===place&&['gear','sensor','essence'].includes(g.id);
   // Independent keyed roll: reading a quote or opening a dialog never advances the simulation RNG.
   function roll(s,key){

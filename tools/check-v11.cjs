@@ -1,0 +1,146 @@
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),crypto=require('node:crypto');
+const w=vm.createContext({});w.window=w;
+const root=path.resolve(__dirname,'..');
+const html=fs.readFileSync(path.join(root,'game/index.html'),'utf8');
+for(const match of html.matchAll(/<script src="js\/([^"?]+)(?:\?[^"]*)?"><\/script>/g)){
+  if(['app.js','accounts.js'].includes(match[1]))continue;
+  vm.runInContext(fs.readFileSync(path.join(root,'game/js',match[1]),'utf8'),w,{filename:match[1]});
+}
+const {MarketCycle:M,Economy:E,Commerce:C,Freeport:F,Expansion:X,LocalSave:S,Escort:G,Bargains:B,Leisure:L}=w;
+const fresh=(preset='free')=>E.newGame(preset,'cycle');
+const clone=s=>S.validate(JSON.parse(JSON.stringify(s)));
+function advance(s){let row;while(!row)row=E.step(s);return row;}
+function through(s,day){while(s.day<day)advance(s);}
+function settleLot(s){
+  const lot=s.leisure.auction.lot;
+  for(let n=0;n<300&&s.leisure.auction.lot===lot;n++)F.round(s,lot.id);
+  assert.notEqual(s.leisure.auction.lot,lot);
+}
+{
+  const s=S.validate(JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures/v10-in-transit.json'),'utf8')));
+  assert.equal(s.marketRules,'classic');assert.equal(s.cycleSince,1);assert.equal(s.security.bounty,0);
+  assert.ok(s.exchange.routes[0].cargo);assert.equal(s.leisure.auction.lot.alliance,null);
+  through(s,102);
+  // Digest captured by running the same fixture to D102 with b905cdf.
+  const extras=new Set(['marketRules','cycleSince','bounty','alliance','fatigue','distress']);
+  const original=JSON.stringify(s,(k,v)=>extras.has(k)?undefined:v);
+  assert.equal(crypto.createHash('sha256').update(original).digest('hex'),'1954e02d04fab0a69bbb18a12beae95e3ffeaed1f9279f674767ebee816f99c9');
+  M.enroll(s);assert.equal(s.cycleSince,121);assert.equal(M.live(s),false);assert.throws(()=>M.enroll(s));
+  through(s,121);assert.equal(M.phase(s).id,'tight');assert.equal(M.phase(s,120).id,'calm');
+  const bad=clone(s);bad.marketRules='random';assert.throws(()=>clone(bad));
+  console.log('PASS v1.0 in-flight save: 90-day replay matches original full-state digest; delayed enrollment survives load.');
+}
+{
+  for(const [route,expected] of [[false,58612],[true,66506]]){
+    const s=E.newGame('free','classic'),start=s.cash;
+    if(route)C.schedule(s,'nereid','lyra',[{good:'tea',qty:10}]);
+    through(s,s.day+90);assert.equal(s.cash-start,expected);
+  }
+  const s=fresh('debt'),ref=E.newGame('debt','classic');
+  through(s,30);through(ref,30);
+  assert.equal(M.left(s.day),1);assert.equal(M.phase(s).id,'calm');
+  const last=advance(s),base=advance(ref);assert.equal(last.net,base.net);assert.equal(s.seed,ref.seed);
+  assert.equal(s.day,31);assert.equal(M.phase(s).id,'tight');assert.equal(M.left(s.day),30);
+  assert.equal(s.logs.filter(l=>l.day===31&&l.title.includes('은하 경제 국면')).length,1);
+  const f=E.forecast(s),normal=E.forecast(ref);
+  assert.equal(f.fleetCost,Math.round(normal.fleetCost*1.15));assert.equal(f.landCost,Math.round(normal.landCost*1.15));
+  assert.equal(X.interest(s),Math.ceil(s.management.debt*.001725));
+  s.story.debt=20000;const oldCash=s.cash,oldDebt=s.management.debt,row=advance(s);
+  assert.equal(s.story.debt,20023);assert.equal(s.management.debt,oldDebt+row.interest);
+  assert.equal(s.cash,oldCash+row.net+row.interest);
+  let bargains=0,distressed=0;
+  for(let n=1;n<=120;n++){
+    s.dealSerial=n;s.seed=n;
+    const offers=B.offers(s,'nereid','tea',10,true);
+    assert.equal(new Set(offers.map(o=>o.id)).size,4);
+    if(offers.some(o=>o.context==='liquidation'))bargains++;
+    const lot=F.nextLot(s,null);
+    if(lot.distress){distressed++;assert.equal(lot.start,Math.ceil(L.get(lot.id).price*.65/1000)*1000);}
+  }
+  assert.ok(bargains>30&&bargains<90);assert.ok(distressed>30&&distressed<90);
+  through(s,61);ref.day=61;assert.equal(M.phase(s).id,'conflict');
+  assert.equal(G.risk(4,s)-G.risk(4,ref),10);
+  for(const good of C.goods){
+    for(const port of [good.origin,good.hub]){
+      const q=C.quote(s,port,good.id),plain=C.quote(ref,port,good.id);
+      const boosted=['gear','sensor','essence'].includes(good.id)&&port===good.hub;
+      assert.equal(q.bid,boosted?Math.round(plain.bid*1.18):plain.bid);
+      assert.ok(q.ask>q.bid);
+    }
+  }
+  G.encounter(s,{grade:2,guard:2,to:'eir'},()=>0);
+  assert.equal(E.forecast(s).bounty,250);
+  const resumed=clone(s),cash=s.cash,bountyRow=advance(s);advance(resumed);
+  assert.equal(s.cash,cash+bountyRow.net+bountyRow.interest);
+  assert.equal(bountyRow.bounty,250);assert.equal(E.forecast(s).bounty,0);
+  assert.equal(JSON.stringify(s),JSON.stringify(resumed));
+  through(s,91);assert.equal(M.phase(s).id,'calm');assert.equal(s.quarters.at(-1).bounty,250);
+  console.log('PASS opening/90-day anchors, D31/D61/D91, rates, supply offers, reserve prices, bids, single bounty and quarter.');
+}
+{
+  const s=fresh();s.cash=1e9;
+  // Keep HEL and its planet available to exercise competitor-owned market pricing at stage 3.
+  for(const id of ['TOW','POL','ARC','LUX','SEL','AXM','NVA','HEL']){
+    const r=s.markets.find(x=>x.id===id),count=s.mergers.length;
+    const percent=[0,0,5,5,12,12,20,20][count];
+    assert.equal(M.premium(s),percent);
+    const remaining=s.planets.find(p=>M.rivalPort(s,p.id));
+    if(remaining){
+      const standard=clone(s);standard.marketRules='classic';
+      const before=C.quote(standard,remaining.id,'tea'),after=C.quote(s,remaining.id,'tea');
+      assert.equal(after.bid,before.bid);
+      if(count>=6)assert.ok(after.ask>before.ask);else assert.equal(after.ask,before.ask);
+      let poor=0;
+      for(let n=0;n<100;n++){
+        s.dealSerial=n;
+        if(B.offers(s,remaining.id,'tea',10,false).some(o=>o.context==='defense'))poor++;
+        assert.ok(!B.offers(s,'nereid','tea',10,false).some(o=>o.context==='defense'));
+      }
+      if(count>=4)assert.ok(poor>10&&poor<50);else assert.equal(poor,0);
+    }
+    const friendly=count%2===1;
+    if(friendly)E.trade(s,id,50,true);
+    const want=Math.ceil((100-r.shares)*r.price*(friendly?1:1.30))+r.price*(18+percent);
+    assert.equal(E.mergerCost(r,!friendly,s),want);
+    const under=clone(s);under.cash=want-1;assert.throws(()=>E.merge(under,id,!friendly));assert.equal(under.mergers.length,count);
+    const cash=s.cash;E.merge(s,id,!friendly);assert.equal(cash-s.cash,want);
+  }
+  console.log('PASS all 8 actual M&A settlements, tiers 0/1/2/3, rival-only negotiation pressure and tier-3 asks.');
+}
+{
+  const s=fresh('broker');s.cash=1e9;
+  const a=s.leisure.auction,first=a.lot;
+  F.start(s,first.id,first.start);F.bid(s,first.id,Math.max(...first.quotes)+1000);
+  // Find a reproducible company seed where the actual next listing forms an alliance.
+  const probe=clone(s);probe.leisure.owned.push(first.id);
+  probe.leisure.auction.history=[{day:s.day,id:first.id,winner:'player',amount:first.current,bid:first.current}];
+  let formed=0,chosen;
+  for(let seed=1;seed<=120;seed++){
+    probe.seed=seed;
+    if(F.nextLot(probe,first.id).alliance!==null){formed++;chosen=seed;}
+  }
+  assert.ok(formed>30&&formed<90);s.seed=chosen;
+  settleLot(s);assert.equal(a.history[0].winner,'player');
+  const lot=a.lot,pair=lot.alliance,partner=(pair+1)%3,third=(pair+2)%3,price=L.get(lot.id).price;
+  assert.notEqual(pair,null);F.start(s,lot.id,lot.start);
+  const high=Math.max(...lot.quotes,Math.ceil(price*1.5/1000)*1000)+1000;
+  F.bid(s,lot.id,high);
+  const capped=clone(s),max=lot.quotes[pair]+lot.quotes[partner];
+  F.round(capped,lot.id);F.bid(capped,lot.id,max+1000);settleLot(capped);
+  assert.equal(capped.leisure.auction.history[0].winner,'player');
+  const funding=s.cash;F.round(s,lot.id);
+  assert.match(lot.leader,/ \+ /);assert.equal(s.cash,funding+high);
+  const step=Math.max(1000,Math.round(lot.start*.02/1000)*1000);
+  const min=high+Math.max(1000,Math.ceil(lot.start*.035/1000)*1000);
+  assert.equal(lot.current,Math.min(lot.quotes[pair]+lot.quotes[partner],min+(pair+partner+1)*step));
+  const resumed=clone(s);settleLot(s);settleLot(resumed);
+  assert.equal(JSON.stringify(resumed),JSON.stringify(s));
+  assert.equal(a.history[0].winner,lot.leader);assert.equal(a.lot.fatigue,pair);
+  const ref=clone(s);ref.leisure.auction.history=[];const normal=F.nextLot(ref,lot.id);
+  for(const i of [pair,partner])assert.equal(a.lot.quotes[i],Math.floor(normal.quotes[i]*.55/1000)*1000);
+  assert.equal(a.lot.quotes[third],normal.quotes[third]);
+  F.start(s,a.lot.id,a.lot.start);settleLot(s);assert.equal(a.lot.fatigue,null);assert.equal(a.lot.alliance,null);
+  console.log('PASS real player win → probabilistic coalition → joint cap/raise, escrow refund → 1-lot fatigue → recovery, including round-trip saves.');
+}

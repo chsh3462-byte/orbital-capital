@@ -70,13 +70,13 @@ window.Expansion=(()=>{
   function score(s){
     const m=s.management||{preset:'free',startDay:Math.min(11,s.day),initialWorth:null,legacy:true};
     const days=Math.max(0,s.day-m.startDay),netWorth=worth(s),c=collection(s);
-    return {preset:m.preset,day:s.day,days,netWorth,perDay:days?Math.round(netWorth/days):null,
+    return {marketRules:s.marketRules||'classic',preset:m.preset,day:s.day,days,netWorth,perDay:days?Math.round(netWorth/days):null,
       growthPerDay:days&&m.initialWorth!==null?Math.round((netWorth-m.initialWorth)/days):null,
       cash:s.cash,mergers:active(s).length,collected:c.total,legacy:m.legacy};
   }
   function valid(s){
     const m=s.management,n=v=>Number.isSafeInteger(v)&&v>=0;
-    const row=r=>r&&Object.hasOwn(presets,r.preset)&&n(r.day)&&n(r.days)&&Number.isSafeInteger(r.netWorth)&&n(r.cash)
+    const row=r=>r&&Object.hasOwn(presets,r.preset)&&(r.marketRules===undefined||['classic','cycle'].includes(r.marketRules))&&n(r.day)&&n(r.days)&&Number.isSafeInteger(r.netWorth)&&n(r.cash)
       &&n(r.mergers)&&r.mergers<=8&&n(r.collected)&&r.collected<=150&&typeof r.legacy==='boolean'
       &&[r.perDay,r.growthPerDay].every(v=>v===null||Number.isSafeInteger(v));
     return m&&Object.hasOwn(presets,m.preset)&&n(m.startDay)&&m.startDay>=1&&m.startDay<=s.day&&n(m.debt)
@@ -96,7 +96,7 @@ window.Expansion=(()=>{
     const U=UI,r=score(s),rate=v=>v===null?'—':U.money(v),rows=[['현재',r],...(s.runArchive||[]).map((r,i)=>['이전 '+(i+1),r])];
     const summary='<div class="score-metrics">'+[['순자산 / 경과일',rate(r.perDay)],['경과일',r.days+'일'+(r.legacy?' · 추정':'')],['완료 M&A',r.mergers+' / 8'],['소장품 수집률',(r.collected/150*100).toFixed(1)+'% · '+r.collected+'/150']].map(([label,value])=>'<div><span>'+label+'</span><strong>'+value+'</strong></div>').join('')+'</div>';
     return U.panel('경영 성적표',summary+U.table(['기록 / 프리셋','경과일','보유 현금','순자산','순자산 / 일','순증가 / 일','완료 M&A','수집률'],rows.map(([label,r])=>[
-      label+' · '+presets[r.preset].name,r.days+'일'+(r.legacy?' (추정)':''),U.money(r.cash),U.money(r.netWorth),rate(r.perDay),rate(r.growthPerDay),r.mergers+' / 8',r.collected+' / 150 · '+(r.collected/150*100).toFixed(1)+'%']))+
+      label+' · '+presets[r.preset].name+' · '+(r.marketRules==='cycle'?'변동':'고정'),r.days+'일'+(r.legacy?' (추정)':''),U.money(r.cash),U.money(r.netWorth),rate(r.perDay),rate(r.growthPerDay),r.mergers+' / 8',r.collected+' / 150 · '+(r.collected/150*100).toFixed(1)+'%']))+
       '<p class="padded hint">순자산 = 현금 + 주식 시가 + 행성·시설 원가 + 화물선 척당 27,500 CR + 재고 현지 매도가 + 운송 중 화물 원가 + 소장품 도록가 + 경매 예치금 − 미지급 운영비 − 대출·구조조정 부채. 최초 10일 예시 장부는 경과일에서 제외합니다. 0일은 일당 지표를 표시하지 않습니다. 구버전의 시작 순자산은 알 수 없어 순증가/일은 표시하지 않습니다. 이전 회사 기록은 이 저장에 최근 20개까지 보관됩니다.</p>');
   }
   function debtView(s){

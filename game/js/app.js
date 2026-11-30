@@ -97,7 +97,8 @@
     const focus=document.activeElement?.closest('button'),selector=focus?.dataset.act?['act',focus.dataset.act,focus.dataset.id]:null;
     $('#date').textContent=U.date(state.day);
     $('#market-phase').textContent=MarketCycle.label(state);
-    $('#market-phase').title=MarketCycle.phase(state).detail;$('#metrics').innerHTML=U.metrics(state);
+    $('#market-phase').title=MarketCycle.phase(state).detail;
+    $('#market-phase').dataset.phase=MarketCycle.phase(state).id;$('#metrics').innerHTML=U.metrics(state);
     const badge=$('.corp-logo'),jewel=Leisure.get(state.leisure.worn);
     if(badge.dataset.worn!==(jewel?.id||'')){
       badge.dataset.worn=jewel?.id||'';badge.innerHTML=jewel?P.thumb(jewel.art,32):'OC';

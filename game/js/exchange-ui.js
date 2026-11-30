@@ -9,6 +9,10 @@ window.ExchangeUI = (() => {
   function market(s,place){
     const U=UI, p=C.port(place), e=s.exchange;
     const buttons=GameData.planets.map(d=>'<button class="tab '+(d===p?'active':'')+'" data-act="exchangePort" data-id="'+d.id+'" aria-pressed="'+(d===p)+'">'+d.name+'</button>').join('');
+    const rival=MarketCycle.rivalPort(s,place),tier=MarketCycle.defense(s);
+    const signals=[MarketCycle.phase(s).detail];
+    if(rival&&tier>=2)signals.push('경쟁항 · 불리한 협상 조건 확률 30%');
+    if(rival&&tier===3)signals.push('매입 호가 +6%');
     const prices=C.goods.map(g=>{
       const q=C.quote(s,place,g.id), h=C.holding(s,place,g.id);
       const change=q.bid-C.quote(s,place,g.id,s.day-1).bid;
@@ -25,7 +29,7 @@ window.ExchangeUI = (() => {
       const phase=r.cargo?(r.stop?'마지막 인도 후 종료':'운송 중 · 다음 결산에 매각'):s.cash<required?'자금 부족 · 재시도 대기':'다음 결산에 선적';
       return [portName(r.from)+' → '+portName(r.to),Escort.hulls[r.grade-1]+' · '+Escort.guards[r.guard],r.lines.map(l=>C.byId(l.good).name+' '+l.qty+'상자').join(' · '),phase,r.trips+'회',U.money(r.profit),U.btn('경호 배정','guardSetup',r.id,!!r.cargo,false)+U.btn(r.stop?'취소 접수':'운항 취소','routeCancel',r.id,r.stop,false)];
     });
-    return '<div class="toolbar"><div><h2>'+p.name+' 현물 거래장</h2><p>하루 한 번 시세가 바뀝니다. 수요 지수 100이 기준이며, 시세표에서 품목별 다른 행성 가격도 비교할 수 있습니다.</p></div></div><div class="action-row">'+buttons+'</div>'+
+    return '<div class="toolbar"><div><h2>'+p.name+' 현물 거래장</h2><p>하루 한 번 시세가 바뀝니다. 수요 지수 100이 기준이며, 시세표에서 품목별 다른 행성 가격도 비교할 수 있습니다.</p></div></div><div class="action-row">'+buttons+'</div><p class="screen-intro">'+signals.join(' / ')+'</p>'+
       U.panel('현지 호가',U.table(['품목','수요 지수','살 때 / 상자','팔 때 / 상자','전일 매도가 대비','현지 재고','주문'],prices))+
       U.panel('지정 자동 운항', '<div class="padded"><p class="hint">취소할 때까지 출발지에서 재고를 먼저 싣고 모자란 수량을 매입합니다. 다음 결산에 도착 시세로 전량 매각합니다. 자금이 부족하면 출항을 기다립니다.</p>'+U.btn('자동 항로 지정','routeSetup','',C.freeShips(s)<1)+' '+(e.carrier?'전문 운송사 등록 완료':U.btn('전문 운송사 등록 · 설비 +8상자 · '+U.money(C.registrationFee),'registerCarrier','',s.cash<C.registrationFee,false))+' <small>배정 가능 '+C.freeShips(s)+'척 · 척당 '+C.capacity(s)+'상자</small></div>'+(routes.length?U.table(['항로','선급 · 경호','화물','상태','매각','누적 매매손익','운항'],routes):''))+
       U.panel('행성별 투자 재고','<p class="padded hint">누적 실현손익 '+U.money(e.realized)+' · 평가액은 현지 매도 호가 기준입니다.</p>'+(stocks.length?U.table(['창고','품목','수량','매입 원가','평가액','평가손익'],stocks):'<p class="padded">보유한 현물이 없습니다.</p>'));

@@ -1,14 +1,30 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="account-api-origin" content=""><meta name="color-scheme" content="dark"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https: http://127.0.0.1:* http://localhost:* http://[::1]:*; object-src 'none'; base-uri 'none'; form-action 'none'"><title>Orbital Capital · 오르빗 캐피탈</title><link rel="stylesheet" href="style.css"></head>
-<body>
-<script src="js/market-cycle.js?v=110"></script>
-<script src="js/expansion.js?v=110"></script>
-<link rel="stylesheet" href="expansion.css?v=110">
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="account-api-origin" content=""><meta name="color-scheme" content="dark"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https: http://127.0.0.1:* http://localhost:* http://[::1]:*; object-src 'none'; base-uri 'none'; form-action 'none'"><title>Orbital Capital · 오르빗 캐피탈</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="title.css?v=120"></head>
+<body data-screen="intro">
+<section id="studio-intro" aria-label="Nullbit Studio 인트로" tabindex="-1">
+  <div class="intro-lockup"><span class="null-mark" aria-hidden="true"><i></i></span><div class="studio-word"><strong>NULLBIT</strong> STUDIO</div></div>
+  <button class="intro-skip" data-act="introSkip">건너뛰기 <kbd>Esc</kbd></button>
+</section>
+<section id="title-screen" aria-labelledby="game-title">
+  <canvas id="title-orbit" width="720" height="470" aria-hidden="true"></canvas>
+  <header class="title-mast"><span class="studio-brand"><span class="null-mark" aria-hidden="true"><i></i></span><span><strong>NULLBIT</strong> STUDIO</span></span><span class="title-version">v1.2.0</span></header>
+  <div class="launch-panel">
+    <h1 id="game-title" tabindex="-1" lang="en">ORBITAL<br><span>CAPITAL</span></h1>
+    <div class="slot-heading"><h2>회사 기록</h2><span id="title-profile"></span></div>
+    <fieldset id="title-slots" aria-label="이어할 저장 슬롯"></fieldset>
+    <div class="launch-actions"><button data-act="titleContinue" disabled>이어하기 <span aria-hidden="true">→</span></button><button data-act="newCompany" disabled>처음부터 시작</button></div>
+    <p id="title-message" role="status"></p>
+  </div>
+  <footer class="title-foot"><nav aria-label="시작 화면 메뉴"><button data-act="logs" data-id="updates">업데이트 기록</button><button data-act="logs" data-id="development">개발 일지</button><button data-act="titleAccount">계정 · 자금 랭킹</button><button data-act="introReplay">인트로 다시 보기</button></nav></footer>
+</section>
+<script src="js/market-cycle.js?v=120"></script>
+<script src="js/expansion.js?v=120"></script>
+<link rel="stylesheet" href="expansion.css?v=120">
 <aside class="side">
 <div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><path fill="#68eed2" d="M1 29 21 4h11L12 29zM17 30l9-11 12 16H22z"/><path fill="#1a9a8f" d="m14 32 5-6 6 9H12z"/></svg><div>ORBITAL<br><b>CAPITAL</b></div></div>
 <div class="side-section">워크스페이스</div>
 <nav id="nav"></nav>
-<div class="side-bottom"><div class="side-section">운영 지원</div><button data-act="storyBook" data-ico="folder">대표 인계 수첩</button><button data-act="newCompany" data-ico="folder">새 회사 · 도전 모드</button><button data-act="save" data-ico="save">게임 저장</button><button data-act="loads" data-ico="folder">불러오기</button><button id="account-open" type="button" data-ico="network">계정 · 자금 랭킹</button><div class="profile"><span class="corp-logo">OC</span><div><b>오르빗 캐피탈</b><small>독립 우주 기업</small></div></div></div>
+<div class="side-bottom"><div class="side-section">운영 지원</div><button data-act="toTitle" data-ico="grid">시작 화면</button><button data-act="storyBook" data-ico="folder">대표 인계 수첩</button><button data-act="newCompany" data-ico="folder">새 회사 · 도전 모드</button><button data-act="save" data-ico="save">게임 저장</button><button data-act="loads" data-ico="folder">불러오기</button><button id="account-open" type="button" data-ico="network">계정 · 자금 랭킹</button><div class="profile"><span class="corp-logo">OC</span><div><b>오르빗 캐피탈</b><small>독립 우주 기업</small></div></div></div>
 </aside>
 <main><header class="top" id="command-center-header"><div class="title-wrap"><span class="overline" id="section-en">COMMAND CENTER</span><h1 id="page-title">경영 관제실</h1></div><div class="clockbar"><button class="dock-replay" data-act="dockOpen">취임 이야기</button><button class="dock-replay" id="market-phase" data-act="marketPhase"></button><div class="date"><span data-icon="calendar"></span><b id="date">2186.01.11</b></div><div class="playback" id="time-speed-controls"><button class="icon-btn" id="pause" data-act="pause" aria-label="일시정지"></button><button id="speed" data-act="speed" title="진행 속도 변경">1×</button></div></div></header>
 <div id="metrics" class="metrics"></div>
@@ -18,7 +34,7 @@
 <div class="map-legend"><span><i class="key mint"></i>자사 거점</span><span><i class="key violet"></i>경쟁사</span><span><i class="key hollow"></i>미개척</span><b>9개 행성</b></div></section>
 <div class="right-stack"><section class="panel" id="galactic-exchange-panel"><div class="panel-head"><h2><i class="stripe"></i>은하 증권 시장</h2><button class="link-btn" data-nav="stocks">거래소 <span>›</span></button></div><div id="ticker-list"></div></section>
 <section class="panel fleet-panel" id="fleet-status-panel"><div class="panel-head"><h2><i class="stripe"></i>함대 현황</h2><button class="link-btn" data-nav="research">연구소 <span>›</span></button></div><div id="fleet"></div><div class="action-row padded"><button class="btn" data-act="routeSetup">화물 적재 및 항로 지정</button></div></section></div></div>
-<div class="lower-grid"><section class="panel"><div class="panel-head"><h2><i class="stripe"></i>운영 기록</h2><button class="link-btn" data-act="logs">전체 기록 <span>›</span></button></div><div id="logs"></div></section><section class="panel" id="daily-pnl-panel"><div class="panel-head"><h2><i class="stripe"></i>일일 손익</h2><button class="link-btn" data-nav="finance">재무제표 <span>›</span></button></div><div id="breakdown"></div></section></div></div>
+<div class="lower-grid"><section class="panel"><div class="panel-head"><h2><i class="stripe"></i>운영 기록</h2><button class="link-btn" data-act="logs">전체 기록 <span>›</span></button></div><div id="logs"></div><div class="record-shortcuts"><button class="link-btn" data-act="logs" data-id="updates">업데이트 기록</button><button class="link-btn" data-act="logs" data-id="development">개발 일지</button></div></section><section class="panel" id="daily-pnl-panel"><div class="panel-head"><h2><i class="stripe"></i>일일 손익</h2><button class="link-btn" data-nav="finance">재무제표 <span>›</span></button></div><div id="breakdown"></div></section></div></div>
 <section id="workspace" hidden></section><footer><span><i class="dot"></i> 로컬 시스템 연결됨</span><span id="saved-status">로컬 세이브 준비</span></footer>
 </main><div id="aura" class="aura-helper" role="region" aria-label="AURA 대표 비서" hidden>
   <button type="button" class="aura-toggle" aria-controls="aura-bubble" aria-expanded="true" aria-label="AURA 안내 접기">
@@ -45,4 +61,4 @@
     <div class="account-ranks"><table><thead><tr><th>순위</th><th>아이디</th><th>등록 자금</th><th>등록 시각</th></tr></thead><tbody id="ranking-rows"></tbody></table></div>
     <p class="hint" id="rank-empty">새로고침하면 서버의 순위를 확인할 수 있습니다.</p>
   </div></dialog>
-<link rel="stylesheet" href="lounge.css"><script src="assets/sprites.js"></script><script src="js/data.js?v=110"></script><link rel="stylesheet" href="dock.css"><script src="js/dock-story.js?v=110"></script><script src="js/handover-script.js?v=110"></script><script src="js/handover.js?v=110"></script><script src="js/roulette.js?v=110"></script><script src="js/collection.js?v=110"></script><script src="js/registry.js?v=110"></script><script src="js/salon.js?v=110"></script><script src="js/freeport.js?v=110"></script><script src="js/leisure.js?v=110"></script><script src="js/staff.js?v=110"></script><script src="js/escort.js?v=110"></script><script src="js/bargains.js?v=110"></script><script src="js/commerce.js?v=110"></script><script src="js/exchange-ui.js?v=110"></script><script src="js/freight.js?v=110"></script><script src="js/economy.js?v=110"></script><script src="js/accounts.js?v=110"></script><script src="js/storage.js?v=110"></script><script src="js/renderer.js?v=110"></script><script src="js/ui.js?v=110"></script><script src="js/records.js?v=110"></script><link rel="stylesheet" href="aura.css?v=110"><script src="js/aura.js?v=110"></script><script src="js/app.js?v=110"></script></body></html>
+<link rel="stylesheet" href="lounge.css"><script src="assets/sprites.js"></script><script src="js/data.js?v=120"></script><link rel="stylesheet" href="dock.css"><script src="js/dock-story.js?v=120"></script><script src="js/handover-script.js?v=120"></script><script src="js/handover.js?v=120"></script><script src="js/roulette.js?v=120"></script><script src="js/collection.js?v=120"></script><script src="js/registry.js?v=120"></script><script src="js/salon.js?v=120"></script><script src="js/freeport.js?v=120"></script><script src="js/leisure.js?v=120"></script><script src="js/staff.js?v=120"></script><script src="js/escort.js?v=120"></script><script src="js/bargains.js?v=120"></script><script src="js/commerce.js?v=120"></script><script src="js/exchange-ui.js?v=120"></script><script src="js/freight.js?v=120"></script><script src="js/economy.js?v=120"></script><script src="js/accounts.js?v=120"></script><script src="js/storage.js?v=120"></script><script src="js/renderer.js?v=120"></script><script src="js/ui.js?v=120"></script><script src="js/records.js?v=120"></script><link rel="stylesheet" href="aura.css?v=120"><script src="js/aura.js?v=120"></script><script src="js/title.js?v=120"></script><script src="js/app.js?v=120"></script></body></html>

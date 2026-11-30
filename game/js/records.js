@@ -3,6 +3,9 @@ window.Records=(()=>{
   // Dates are the local release dates in Korea. Commit references identify milestones
   // within a release, including deployment work that did not change its version.
   const history=[
+    {version:'1.2.0',date:'2026-11-30',title:'Nullbit Studio와 시작 화면',
+      updates:['픽셀 스캔과 시안 도트로 Nullbit Studio 인트로를 구성했습니다. 클릭·Space·Enter·Esc로 건너뛰고 시작 화면에서 다시 볼 수 있습니다.','자동·수동 슬롯과 계정 상태를 확인한 뒤 이어하기 또는 새 회사를 선택합니다. 기존 회사 교체는 프리셋과 시장 규칙을 선택한 뒤 확정합니다.','시작 화면과 관제실이 같은 업데이트 기록과 개발 일지를 엽니다.'],
+      development:[['부팅과 결산 분리','인트로와 시작 메뉴에서는 날짜와 자동 저장이 멈춥니다. 저장된 회사를 선택한 뒤 도크 인계나 관제실을 엽니다.'],['슬롯 보호','세이브 version 1과 계정별 슬롯 경로를 유지합니다. 손상된 슬롯을 별도로 표시하고 회사 교체 전 저장 대상을 확인합니다.']]},
     {version:'1.1.0',date:'2026-11-30',title:'시장 반격과 경제 국면',
       updates:['30일 국면, 통합 완료 기업 수에 반응하는 시장 방어 태세, 직전 낙찰을 기억하는 재단 연합을 추가했습니다. 날짜 옆 국면 배지에서 적용 수치와 편입 일정을 확인하세요.'],
       development:[['세이브와 회계','고정 시장의 90일 기준선과 자동·수동 슬롯을 유지합니다. 30일 국면 전환과 90일 재무제표 결산은 독립적으로 진행합니다.'],['경매','위탁할 때 연합·예산·급매 시작가를 확정합니다. 저장하거나 경매석을 다시 열어도 재추첨하지 않습니다.']]},
@@ -46,12 +49,13 @@ window.Records=(()=>{
       updates:['첫 근무 인계 튜토리얼과 함께 함대 연구, 광고, 행성 개발, 주식 투자와 인수합병을 공개했습니다.','자유항에는 전용 비행선 8척, 회랑 진열품 16점, 아티팩트 8점과 고전 카지노 게임 4종이 있었습니다. 구매한 물건은 개인 라운지에 전시할 수 있었습니다.'],
       development:[['브라우저판 공개','GitHub Pages에서 설치 없이 바로 실행할 수 있게 했습니다. 브라우저판은 같은 기기의 로컬 저장소에서 진행을 복원합니다.','19dc600'],['Windows 첫 배포','픽셀 스프라이트 기반의 성계 지도와 경제 시뮬레이션을 Electron으로 패키징했습니다. Windows판은 자동·수동 슬롯을 로컬 JSON 파일에 저장합니다.','bc52ed7']]}
   ];
-  const sections={operations:'운영 기록',updates:'업데이트 기록',development:'개발 기록'};
-  function view(state,section){
-    if(!Object.hasOwn(sections,section))section='operations';
-    const controls='<div class="record-controls" role="group" aria-label="기록 종류">'+Object.entries(sections).map(([id,name])=>
+  const sections={operations:'운영 기록',updates:'업데이트 기록',development:'개발 일지'};
+  function view(state,section,playing=true){
+    if(!Object.hasOwn(sections,section))section=playing?'operations':'updates';
+    if(!playing&&section==='operations')section='updates';
+    const controls='<div class="record-controls" role="group" aria-label="기록 종류">'+Object.entries(sections).filter(([id])=>playing||id!=='operations').map(([id,name])=>
       '<button class="tab '+(section===id?'active':'')+'" data-act="recordSection" data-id="'+id+'" aria-pressed="'+(section===id)+'">'+name+'</button>').join('')+'</div>';
-    const liveLog=section==='development'&&!window.desktopSaves?'<p class="padded"><a href="https://github.com/chsh3462-byte/orbital-capital/blob/update/market-counterplay/DEVLOG.md" target="_blank" rel="noopener noreferrer">GitHub 개발 진행 로그 ↗</a></p>':'';
+    const liveLog=section==='development'&&!window.desktopSaves?'<p class="padded"><a href="https://github.com/chsh3462-byte/orbital-capital/blob/main/DEVLOG.md" target="_blank" rel="noopener noreferrer">GitHub 개발 진행 로그 ↗</a></p>':'';
     if(section==='operations')return controls+Expansion.scoreView(state)+Expansion.debtView(state)+UI.logs(state.logs);
     return controls+liveLog+history.map((r,i)=>{
       const body=section==='updates'?'<ul>'+r.updates.map(note=>'<li>'+note+'</li>').join('')+'</ul>':

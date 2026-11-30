@@ -95,13 +95,15 @@ window.AccountUI=(()=>{
       await ranks();
     });
     function open(){
-      q('rank-cash').textContent=getCash().toLocaleString('ko-KR')+' CR';
+      const cash=getCash();
+      q('rank-cash').textContent=cash==null?'회사 기록 없음':cash.toLocaleString('ko-KR')+' CR';
+      q('publish-balance').disabled=cash==null;
       dialog.showModal();
       if(session)q('rank-refresh').click();
     }
     q('account-open').onclick=open;q('account-close').onclick=()=>dialog.close();
-    if(sessionStorage.getItem('orbital.account.reopen')){sessionStorage.removeItem('orbital.account.reopen');open();}
+    return open;
   }
-  return {profile,attach};
+  return {profile,displayName:session?.user.name||'게스트',attach};
 })();
 

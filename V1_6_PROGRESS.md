@@ -24,3 +24,11 @@
 - 5개 게임 검사와 계정 서버 검사 통과. 730일 저장 재개, 구버전 D199/205/330 이전 및 48개 최종 결말 검증 완료.
 - 브라우저에서 D199→D200 실시간 자동 개통, D330 지도·새 특산품·회화 도감·이전 150/150 성적표를 확인했습니다. 콘솔 오류 0건.
 - V1_6_BALANCE.md에 수치·핵심 코드·호환 변경 사항을 정리했습니다. 다음 단계는 main 업로드와 Pages 배포 확인입니다.
+
+## 2026-12-03 · GitHub·공개 웹판 배포 완료
+
+- 코드: [5ec3163](https://github.com/chsh3462-byte/orbital-capital/commit/5ec31633e6b19661b87675bddc0293c3bb17477b)
+- [Pages 검사·배포 성공](https://github.com/chsh3462-byte/orbital-capital/actions/runs/47126693172). GitHub의 Linux 환경에서도 5개 게임 검사 통과.
+- [공개 웹판 v1.6.0](https://chsh3462-byte.github.io/orbital-capital/?v=1.6.0)의 시작 화면과 게임 내 업데이트 기록에서 새 버전·콘텐츠 수치를 확인했습니다. 공개판 콘솔 오류 0건.
+- 저장 슬롯과 저장 version 1 유지. D200 이후 회사는 이어하기 시 해당 일수까지 개통된 은하와 뉴스가 추가됩니다. 상세 수치는 [V1_6_BALANCE.md](V1_6_BALANCE.md)에 기록했습니다.
+- 이번 배포 대상은 GitHub main과 웹판입니다. 기존 Windows v1.5.0 다운로드 파일은 이번 커밋으로 자동 갱신되지 않습니다.

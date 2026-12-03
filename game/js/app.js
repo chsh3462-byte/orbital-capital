@@ -117,6 +117,7 @@
   }
   function render(){
     const focus=document.activeElement?.closest('button'),selector=focus?.dataset.act?['act',focus.dataset.act,focus.dataset.id]:null;
+    $('#dispatch-status').textContent=PortDispatch.status(state);
     $('#date').textContent=U.date(state.day);
     $('#market-phase').textContent=MarketCycle.label(state);
     $('#market-phase').title=MarketCycle.phase(state).detail;
@@ -160,6 +161,8 @@
     if(kind==='resumeManual'){
       title='수동 저장에서 이어하기';
       body=U.kv('열 회사 · 수동 슬롯',TitleScreen.describe(selectedSlot()))+U.kv('교체 대상 · 자동 슬롯',TitleScreen.describe(slots[0]))+'<p>이 시점부터 자동 슬롯에 진행 상황을 기록합니다.</p>'+U.btn('수동 기록으로 이어하기','resumeConfirm')+U.btn('취소','close','',false,false);
+    }else if(kind==='dispatch'){
+      title=PortDispatch.status(state);body=PortDispatch.view(state);
     }else if(kind==='marketPhase'){
       title='섹터 07 · '+MarketCycle.label(state);
       body=U.kv('현재 보정',MarketCycle.phase(state).detail)+U.kv('시장 방어',MarketCycle.defenseLabel(state))+'<p class="hint">변동 시장은 달력 기준 30일마다 평온 → 긴축 → 분쟁 순으로 전환합니다. 재무제표는 90일 단위로 집계합니다.</p>';
@@ -372,6 +375,8 @@
           Staff.recruit(state,{style:$('#hrStyle').value,skill:$('#hrSkill').valueAsNumber,care:$('#hrCare').valueAsNumber,wage:$('#hrWage').valueAsNumber,target:$('#hrTarget').valueAsNumber});
           dialog.close();modal=null;break;
         case 'hrStop':state.hr.open=false;changed('모집을 중지했습니다.');return;
+        case 'dispatch':await open('dispatch');return;
+        case 'dispatchChoice':if(modal?.kind==='dispatch'){PortDispatch.choose(state,id);changed();}return;
         case 'freightAccept':Freight.accept(state,id);changed(storyAction('DISPATCH_FIRST_SHIP')||'화물선 한 척을 계약 항로에 배정했습니다.');return;
         case 'pause':paused=!paused;render();return;
         case 'speed':speed=speed===4?1:speed*2;if(speed>1)storyAction('CHANGE_TIME_SPEED_ABOVE_1X');render();return;
@@ -476,7 +481,7 @@
     if(!playing()){frameRunning=false;return;}
     const sim=paused||dock.open||Handover.current(state)?.choices||modal||$('#account-dialog').open||document.hidden?0:dt*speed;
     playTime+=sim;clock+=sim;
-    if(clock>=3){clock-=3;const priorScene=state.story?.scene;const row=E.step(state);if(priorScene==='tutorial_02'&&state.story.scene==='tutorial_03')notify('첫 운송선이 출항했습니다.');if(row){map.payout(row.net+row.research+row.marketing);auto();}render();}
+    if(clock>=3){clock-=3;const priorScene=state.story?.scene;const row=E.step(state);if(priorScene==='tutorial_02'&&state.story.scene==='tutorial_03')notify('첫 운송선이 출항했습니다.');if(row){map.payout(row.net+row.research+row.marketing+(row.dispatchCost||0));auto();}render();}
     if(now-lastPaint>=32&&!document.hidden){
       if(page==='dashboard')map.draw(state,playTime,sim?Math.min(.25,(now-lastPaint)/1000)*speed:0);
       if(spinEnd&&now>=spinEnd){spinEnd=0;if(modal?.kind==='casino'&&dialog.open)open('casino');}

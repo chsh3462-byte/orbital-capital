@@ -49,8 +49,9 @@ window.Economy = (() => {
     const owned=s.planets.filter(p=>p.owner==='player');
     const mult=1+s.ads.reduce((a,b)=>a+D.campaigns.find(c=>c.id===b.id).boost,0);
     const demand=s.markets.reduce((a,r)=>a+r.price/D.rivals.find(d=>d.id===r.id).price,0)/s.markets.length;
-    const trade=Math.round(regular*420*Math.max(.8,Math.min(1.2,demand))*(1+s.tech.warp*.18)*(1+s.tech.cargo*.22)*(s.event?.id==='boom'?1.35:1)*mult*(1+Expansion.bonus(s,'trade')));
-    const facility=Math.round(owned.flatMap(p=>p.buildings).reduce((a,id)=>a+D.facilities.find(f=>f.id===id).income,0)*(1+s.tech.core*.25)*(s.event?.id==='breakthrough'?1.30:1)*mult);
+    const effect=PortDispatch.active(s);
+    const trade=Math.round(regular*420*Math.max(.8,Math.min(1.2,demand))*(1+s.tech.warp*.18)*(1+s.tech.cargo*.22)*(s.event?.id==='boom'?1.35:1)*mult*(1+Expansion.bonus(s,'trade'))*(1+(effect?.trade||0)/100));
+    const facility=Math.round(owned.flatMap(p=>p.buildings).reduce((a,id)=>a+D.facilities.find(f=>f.id===id).income,0)*(1+s.tech.core*.25)*(s.event?.id==='breakthrough'?1.30:1)*mult*(1+(effect?.facility||0)/100));
     const dividend=s.markets.reduce((a,r)=>a+dividendFor(s,r),0);
     const discount=Handover.has(s,'mission_second_outpost')?Math.round(s.exchange.routes.length*480*.05):0;
     const upkeep=(MarketCycle.tight(s)?1.15:1)*D.difficulty(s).upkeep;
@@ -62,8 +63,9 @@ window.Economy = (() => {
     const goodsSales=s.exchange.sales,goodsCost=s.exchange.costs,wages=Staff.payroll(s)+Escort.payroll(s);
     const cruise=Expansion.collection(s).cruise,auctionIncome=s.management?.auctionIncome||0,interest=Expansion.interest(s);
     const bounty=s.security.bounty||0;
-    const revenue=bounty+trade+facility+dividend+contract+goodsSales+cruise+auctionIncome,cost=fleetCost+landCost+risk+research+marketing+goodsCost+wages+interest;
-    return {bounty,goodsSales,goodsCost,wages,trade,contract,facility,dividend,cruise,auctionIncome,interest,fleetCost,landCost,risk,research,marketing,revenue,cost,net:revenue-cost};
+    const dispatch=PortDispatch.accounts(s);
+    const revenue=dispatch.income+bounty+trade+facility+dividend+contract+goodsSales+cruise+auctionIncome,cost=dispatch.cost+fleetCost+landCost+risk+research+marketing+goodsCost+wages+interest;
+    return {...(dispatch.income?{dispatchIncome:dispatch.income}:{}),...(dispatch.cost?{dispatchCost:dispatch.cost}:{}),bounty,goodsSales,goodsCost,wages,trade,contract,facility,dividend,cruise,auctionIncome,interest,fleetCost,landCost,risk,research,marketing,revenue,cost,net:revenue-cost};
   }
   function dividendFor(s,r){return r.acquired?0:Math.floor(r.shares*r.price*.002*(1+Expansion.bonus(s,'dividend')+(Expansion.preset(s)==='broker'?.20:0)));}
   function settle(s,live=true){
@@ -72,8 +74,8 @@ window.Economy = (() => {
     if(live && s.story?.debt)s.story.debt+=MarketCycle.tight(s)?23:20;
     const f=forecast(s,regular);
     if(live&&s.management)s.management.debt+=f.interest;
-    // The R&D and advertising invoices have already reduced cash at purchase.
-    const available=s.cash+f.net+f.research+f.marketing+f.interest-f.goodsSales+f.goodsCost-f.auctionIncome-s.exchange.arrears;
+    // Research, advertising and dispatch advances have already been paid in cash.
+    const available=s.cash+(f.dispatchCost||0)+f.net+f.research+f.marketing+f.interest-f.goodsSales+f.goodsCost-f.auctionIncome-s.exchange.arrears;
     s.exchange.arrears=Math.max(0,-available);
     s.cash=Math.max(0,available);
     if(s.security.bounty)s.security.bounty=0;
@@ -86,12 +88,14 @@ window.Economy = (() => {
     if(s.day%90===0){
       const rows=s.history.slice(-90);
       const totals=Object.fromEntries(['revenue','bounty','goodsSales','goodsCost','wages','trade','contract','facility','dividend','cruise','auctionIncome','interest','cost','net','fleetCost','landCost','risk','research','marketing'].map(k=>[k,sum(rows,k)]));
+      for(const key of ['dispatchIncome','dispatchCost']){const total=sum(rows,key);if(total)totals[key]=total;}
       s.quarters.push({q:s.day/90,...totals,share:row.share,rep:row.rep});
       note(s,'finance','분기 결산 완료','Q'+s.day/90);
     }
     if(live)note(s,'finance','일일 영업 결산',(f.net>=0?'+':'')+f.net.toLocaleString('ko-KR')+' CR');
     if(live)Staff.screen(s);
     s.day++;
+    if(live)PortDispatch.advance(s);
     D.openGate(s);
     if(live&&MarketCycle.live(s)&&s.day%30===1)note(s,'event','은하 경제 국면 · '+MarketCycle.phase(s).name,MarketCycle.phase(s).detail+' · 30일간');
     if(live)Freeport.closeAuction(s);
@@ -126,7 +130,7 @@ window.Economy = (() => {
   }
   function researchCost(s,id){
     const next=s.tech[id]+1;
-    return Math.ceil(D.techs.find(t=>t.id===id).cost*next*(next+1)/2*(1-Expansion.bonus(s,'research'))*D.difficulty(s).research/100);
+    return Math.ceil(D.techs.find(t=>t.id===id).cost*next*(next+1)/2*(1-Expansion.bonus(s,'research'))*D.difficulty(s).research/100*(PortDispatch.active(s)?.perk==='patent'?.8:1));
   }
   function research(s,id,usePoint=false){
     const t=D.techs.find(t=>t.id===id);if(!t||s.tech[id]>=MAX)throw Error('최종 연구 단계입니다.');

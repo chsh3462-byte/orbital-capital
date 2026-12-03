@@ -193,9 +193,28 @@ def check(browser, url, capture):
     page.locator('#nav [data-nav="dashboard"]').click()
     page.locator('[data-act="galaxy"][data-id="prism"]').click()
     expect(page.locator('#node-labels button',has_text='오팔')).to_be_visible()
+    act('dispatch').click()
+    expect(page.locator('#dialog-title')).to_contain_text('관문 너머의 빈 귀환편')
+    page.locator('[data-act="dispatchChoice"][data-id="gate/open/0"]').click()
+    expect(page.locator('#dialog-body')).to_contain_text('회신 예정')
+    page.keyboard.press('Escape')
+    act('save').click()
+    page.wait_for_function("JSON.parse(localStorage.getItem('orbital-capital.v1.manual')).dispatch?.id === 'gate'")
+    page.evaluate("""() => {
+      const key='orbital-capital.v1.manual', s=LocalSave.validate(JSON.parse(localStorage.getItem(key)));
+      while(!Economy.step(s)) {}
+      localStorage.setItem(key,JSON.stringify(s));
+    }""")
+    act('loads').click()
+    page.locator('[data-act="load"][data-id="manual"]').click()
+    act('dispatch').click()
+    expect(page.locator('#dialog-body')).to_contain_text('오팔 감정사')
+    page.locator('[data-act="dispatchChoice"][data-id="gate/reply/1"]').click()
+    expect(page.locator('#dialog-body')).to_contain_text('은하 간 선적 관문료 면제')
+    expect(page.locator('#dialog-body')).to_contain_text('4회 결산')
     assert not errors, errors
     context.close()
-    print("PASS title, slots, account isolation, mobile layout, D205 galaxy maps, cross-galaxy route, stock quote and difficulty")
+    print("PASS title, slots, account isolation, mobile layout, D205 galaxy maps, cross-galaxy route, stock quote, difficulty and two-stage D205 port dispatch")
 
 
 if __name__ == "__main__":

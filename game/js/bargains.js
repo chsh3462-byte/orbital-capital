@@ -20,7 +20,8 @@ window.Bargains=(()=>{
   group('buy','liquidation',[['긴축 창고 급매',-6]]);
   group('buy','defense',[['경쟁항 담보 취급료',4,100,30]]);
   group('sell','defense',[['경쟁항 우선 하역 공제',-4,100,30]]);
-  const scenarios={liquidation:'유동성 급매',defense:'시장 방어',origin:'산지 출고',demand:'소비지 주문',bulk:'대량 화물',small:'소량 화물',boom:'물류 호황',risk:'운항 경보',breakthrough:'신기술 발표',any:'부두 거래'};
+  group('buy','grower',[['농원 직계약 출고',-6]]);
+  const scenarios={grower:'냉장고 복구 협약',liquidation:'유동성 급매',defense:'시장 방어',origin:'산지 출고',demand:'소비지 주문',bulk:'대량 화물',small:'소량 화물',boom:'물류 호황',risk:'운항 경보',breakthrough:'신기술 발표',any:'부두 거래'};
   function drawFrom(pool,seed){
     return ()=>{
       seed=(Math.imul(seed,1664525)+1013904223)>>>0;
@@ -43,11 +44,13 @@ window.Bargains=(()=>{
       picked[2]=pool.find(o=>o.context==='liquidation');
     if(MarketCycle.defense(s)>=2&&MarketCycle.rivalPort(s,place)&&MarketCycle.roll(s,'defense/'+key)<.30)
       picked[3]=pool.find(o=>o.context==='defense'&&o.side===(buy?'buy':'sell'));
+    const grower=buy&&good==='tea'&&place===g.origin&&PortDispatch.active(s)?.perk==='tea';
+    if(grower)picked[1]=pool.find(o=>o.context==='grower');
     return picked.map(o=>{
       const units=Math.max(1,Math.min(1000,Math.round(qty*o.scale/100)));
       // Acquisition discounts must not turn a same-port negotiated round trip
       // into free cash. The strongest sale concession in this pool is +3%.
-      const floor=buy&&(Expansion.buyDiscount(s,good)||MarketCycle.tight(s)||MarketCycle.military(s,g,place,s.day))?Math.round(q.bid*1.03)+1:0;
+      const floor=buy&&(grower||Expansion.buyDiscount(s,good)||MarketCycle.tight(s)||MarketCycle.military(s,g,place,s.day))?Math.round(q.bid*1.03)+1:0;
       const price=Math.max(floor,Math.round((buy?q.ask:q.bid)*(1+o.percent/100)));
       const total=buy?units*price+o.fee:Math.max(0,units*price-o.fee);
       return {...o,units,price,total};

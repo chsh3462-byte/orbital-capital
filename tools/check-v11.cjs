@@ -14,6 +14,45 @@ const clone=s=>S.validate(JSON.parse(JSON.stringify(s)));
 function advance(s){let row;while(!row)row=E.step(s);return row;}
 function through(s,day){while(s.day<day)advance(s);}
 {
+  const P=w.PortDispatch, reports=new Set();
+  for(const [id,event] of [['cold','boom'],['tow','risk'],['mold','breakthrough'],['gate',null]]){
+    for(const path of [0,1])for(const ending of [0,1]){
+      let s=E.newGame();
+      if(event)s.event={id:event,left:1};
+      if(id==='gate'){s.day=200;w.GameData.openGate(s);}
+      assert.equal(P.offer(s),id);
+      const before=s.cash,original=clone(s),start=id+'/open/'+path,reply=id+'/reply/'+ending;
+      const broke=clone(s);broke.cash=0;assert.throws(()=>P.choose(broke,start));assert.equal(broke.dispatch,undefined);
+      P.choose(s,start);
+      const fee=before-s.cash;assert.ok(fee>0);
+      assert.throws(()=>P.choose(s,start));assert.throws(()=>P.choose(s,reply));
+      s=clone(s);assert.equal(advance(s).dispatchCost,fee);advance(original);assert.equal(s.cash,original.cash-fee);
+      const alt=clone(s);P.choose(s,reply);P.choose(alt,reply);assert.equal(JSON.stringify(alt),JSON.stringify(s));
+      assert.throws(()=>P.choose(s,reply));s=clone(s);
+      const result=P.active(s);reports.add(result.report);
+      assert.equal(s.rep,Math.max(0,Math.min(100,original.rep+result.rep)));
+      const base=E.forecast(original),actual=E.forecast(s);
+      assert.ok(Math.abs(actual.trade-base.trade*(1+result.trade/100))<=1);
+      assert.ok(Math.abs(actual.facility-base.facility*(1+result.facility/100))<=1);
+      if(result.perk==='tea')assert.ok(B.offers(s,'nereid','tea',10,true).some(o=>o.context==='grower'));
+      if(result.perk==='escort')assert.equal(G.chance(0,s)-G.chance(0,original),15);
+      if(result.perk==='patent')assert.equal(E.researchCost(s,'warp'),Math.ceil(E.researchCost(original,'warp')*.8));
+      if(result.perk==='gate')assert.equal(C.gateFee({from:'sable',to:'opal'},s),0);
+      assert.equal(advance(s).dispatchIncome||0,result.income);
+      for(let day=1;day<4;day++){assert.ok(P.active(s));assert.equal(advance(s).dispatchIncome,undefined);}
+      assert.equal(P.active(s),null);assert.equal(P.offer(s),null);
+      through(s,s.dispatch.closed+6);assert.notEqual(P.offer(s),id);clone(s);
+    }
+  }
+  assert.equal(reports.size,16);
+  const s=E.newGame(),id=P.offer(s);P.choose(s,id+'/open/1');through(s,s.day+4);
+  assert.equal(s.dispatch.closed,s.day);assert.throws(()=>P.choose(s,id+'/reply/0'));clone(s);
+  through(s,s.day+6);const funds=s.cash;P.choose(s,P.offer(s)+'/open/pass');assert.equal(s.cash,funds);
+  assert.equal(P.accounts(s).cost,0);clone(s);
+  const bad=clone(s);bad.dispatch.id='bogus';assert.throws(()=>clone(bad));
+  console.log('PASS all 16 port dispatch endings, four operating perks, expiry, decline, cooldown, single settlement and save replay.');
+}
+{
   const freight=w.Freight;
   const locked=E.newGame();assert.equal(freight.qualified(locked),false);
   assert.throws(()=>freight.accept(locked,'relay'));

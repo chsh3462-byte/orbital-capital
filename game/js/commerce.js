@@ -98,7 +98,7 @@ window.Commerce = (() => {
     Economy.charge(s,charterFee);s.exchange.interstellar=true;
     Economy.note(s,'fleet','항성간 운송사 면허 취득','은하 간 항로 통행료 200 CR · 매각 대금 +10%');
   }
-  const gateFee=(r,s)=>crossGate(r.from,r.to)?(s.exchange.interstellar?200:500):0;
+  const gateFee=(r,s)=>crossGate(r.from,r.to)&&PortDispatch.active(s)?.perk!=='gate'?(s.exchange.interstellar?200:500):0;
   const salesFactor=(r,s)=>(Expansion.preset(s)==='frontier'?1.25:1)*(s.exchange.interstellar&&crossGate(r.from,r.to)?1.10:1);
   function loadingCost(s,r) {
     return r.lines.reduce((total,l)=>total+Math.max(0,l.qty-(holding(s,r.from,l.good)?.qty||0))*quote(s,r.from,l.good).ask,gateFee(r,s));

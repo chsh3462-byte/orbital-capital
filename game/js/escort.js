@@ -5,7 +5,7 @@ window.Escort=(()=>{
   const wages=[0,120,300,610];
   const initial=()=>({roster:[0,0,0,0],raids:0,wins:0,lost:0,bounty:0});
   const risk=(grade,s)=>Math.min(90,[8,17,29,42][grade-1]+GameData.difficulty(s).risk+(s&&Expansion.preset(s)==='frontier'?12:0)+(s&&MarketCycle.phase(s).id==='conflict'?10:0));
-  const chance=(guard,s)=>Math.min(97,[18,43,68,91][guard]+(s?Expansion.bonus(s,'defense'):0));
+  const chance=(guard,s)=>Math.min(97,[18,43,68,91][guard]+(s&&PortDispatch.active(s)?.perk==='escort'?15:0)+(s?Expansion.bonus(s,'defense'):0));
   const wage=(s,g)=>Math.round(wages[g]*(1-Expansion.bonus(s,'escort')));
   const payroll=s=>s.security.roster.reduce((sum,n,i)=>sum+n*wage(s,i),0);
   const spare=(s,g)=>s.security.roster[g]-s.exchange.routes.filter(r=>r.guard===g).length;

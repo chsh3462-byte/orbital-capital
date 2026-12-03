@@ -1,5 +1,9 @@
 # 오르빗 캐피탈 개발 로그
 
+## v1.5.0 · 섹터 뉴스
+
+- 착수 · 이전 버전의 은하 관문과 항만 통신을 포함한 현행판에 동적 사건을 통합합니다. 기존 슬롯과 고정 시장의 재현성을 지키기 위해 섹터 뉴스의 난수와 참여 상태를 분리합니다.
+
 ## v1.4.0 · 항만 긴급 통신 · 배포 완료
 
 - 공개 검증 · [웹판](https://chsh3462-byte.github.io/orbital-capital/?v=1.4.0)에서 D205 회사로 프리즘 관문의 전용 선석을 매입하고, 저장한 회사의 다음 날 답신에서 외곽 관측소 공동 배송을 체결했습니다. [Windows x64 실행본](https://github.com/chsh3462-byte/orbital-capital/releases/tag/v1.4.0)에서도 D205 첫 지시가 실제 자동 저장 파일에 기록되는 것을 확인했습니다. [Pages 배포 검사](https://github.com/chsh3462-byte/orbital-capital/actions/runs/47044851119)

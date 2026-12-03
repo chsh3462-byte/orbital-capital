@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const runtime=vm.createContext({});runtime.window=runtime;
-const modules=['market-cycle','data','dock-story','handover-script','handover','roulette','collection','registry','salon','freeport','leisure','expansion','staff','escort','bargains','commerce','freight','dispatch','news-catalog','sector-news','economy','storage'];
+const modules=['horizon-content','market-cycle','data','dock-story','handover-script','handover','roulette','collection','registry','salon','freeport','leisure','expansion','staff','escort','bargains','commerce','freight','dispatch','news-catalog','sector-news','economy','storage'];
 for(const file of modules)vm.runInContext(fs.readFileSync(path.join(__dirname,'../game/js',file+'.js'),'utf8'),runtime,{filename:file+'.js'});
 const {Economy:E,Expansion:X,Commerce:C,Escort:G,Freeport:F,Leisure:L,LocalSave:S}=runtime;
 const clone=s=>S.validate(JSON.parse(JSON.stringify(s)));
@@ -30,12 +30,12 @@ assert.throws(()=>E.newGame('unknown'));
   const s=E.newGame('broker');assert.equal(C.freeShips(s),0);assert.throws(()=>C.schedule(s,'nereid','lyra',[{good:'tea',qty:1}]));
   E.trade(s,'HEL',10,true);assert.equal(E.forecast(s).dividend,Math.floor(10*s.markets[0].price*.002*1.2));
   E.research(s,'ai');assert.equal(C.freeShips(s),1);clone(s);
-  const t=E.newGame('frontier');assert.equal(t.exchange.routes[0].grade,4);assert.equal(G.risk(4,t),54);assert.equal(G.payroll(t),300);
+  const t=E.newGame('frontier');assert.equal(t.exchange.routes[0].grade,4);assert.equal(G.risk(4,t),54);assert.equal(G.payroll(t),260);
   const normal=clone(t);normal.management.preset='free';C.departures(t);C.departures(normal);
   C.departures(t);C.departures(normal);assert.equal(t.exchange.sales,Math.round(normal.exchange.sales*1.25));
 }
 for(const id of Object.keys(X.passives)){
-  const s=E.newGame();if(runtime.GameData.rivals.find(r=>r.id===id).galaxy){s.day=200;runtime.GameData.openGate(s);}const r=s.markets.find(r=>r.id===id);s.cash=10000000;
+  const s=E.newGame();if(runtime.GameData.rivals.find(r=>r.id===id).galaxy){s.day=runtime.GameData.unlockDay(runtime.GameData.rivals.find(r=>r.id===id).galaxy);runtime.GameData.openGate(s);}const r=s.markets.find(r=>r.id===id);s.cash=10000000;
   E.trade(s,id,100,true);assert.equal(X.active(s).length,0);
   const cost=E.mergerCost(r,false);assert.equal(cost,r.price*18);
   const cash=s.cash;s.cash=cost-1;assert.throws(()=>E.merge(s,id,false));assert.equal(X.active(s).length,0);
@@ -49,7 +49,7 @@ for(const id of Object.keys(X.passives)){
   const cost=E.researchCost(s,'ai');acquire(s,'AXM');assert.equal(E.researchCost(s,'ai'),Math.ceil(cost*.88));
   acquire(s,'TOW');assert.equal(E.forecast(s).fleetCost,Math.round(E.fleet(s)*480*.85));
   const max=C.capacity(s);acquire(s,'SEL');assert.equal(C.capacity(s),max+4);
-  G.hire(s,3);acquire(s,'ARC');assert.equal(G.payroll(s),488);assert.equal(G.chance(3,s),97);
+  G.hire(s,3);acquire(s,'ARC');assert.equal(G.payroll(s),368);assert.equal(G.chance(3,s),97);
   const without=clone(s);without.markets.find(r=>r.id==='ARC').acquired=false;
   const route={grade:4,guard:0,to:'serein'};
   assert.equal(G.encounter(s,route,(()=>{const a=[0,.20];return()=>a.shift()??0;})()),0);
@@ -84,7 +84,7 @@ for(const id of Object.keys(X.passives)){
   const row=day(s);assert.equal(row.cruise,c.cruise);assert.equal(s.cash,before+row.net);assert.equal(s.rep,rep);
   const funds=s.cash;for(let i=0;i<10;i++)L.display(s,ships[0].id);assert.equal(s.cash,funds);assert.equal(X.collection(s).cruise,c.cruise);
   assert.equal(X.collection(clone(s)).rep,c.rep);
-  s.leisure.owned=L.catalog.map(i=>i.id);assert.equal(X.collection(s).rep,18);assert.equal(X.collection(s).rebate,.08);assert.equal(X.score(s).collected,150);
+  s.leisure.owned=L.catalog.map(i=>i.id);assert.equal(X.collection(s).rep,18);assert.equal(X.collection(s).rebate,.08);assert.equal(X.score(s).collected,270);
   s.management.preset='broker';assert.equal(X.auctionRebate(s),.10);clone(s);
 }
 {
@@ -122,4 +122,4 @@ for(const id of Object.keys(X.presets)){
   assert.match(X.benefitsView(s),/경영 프리셋/);assert.match(X.presetsView(true),/자동 저장/);
   for(const r of s.markets)assert.match(runtime.UI.stockDetail(s,r.id),/영구 특전/);
 }
-console.log('PASS: all 8 acquisition gates/effects, interest/repayment, collection thresholds/caps, exhibition settlement, auction refund once, worth, legacy migration, archive validation and UI rendering.');
+console.log('PASS: all 20 acquisition gates/effects, interest/repayment, collection thresholds/caps, exhibition settlement, auction refund once, worth, legacy migration, archive validation and UI rendering.');

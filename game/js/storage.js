@@ -50,7 +50,7 @@ window.LocalSave = (() => {
         if(s.marketRules===undefined)s.marketRules='classic';
         if(s.security.bounty===undefined)s.security.bounty=0;
       }
-      const valid=(s.day>=D.gateDay?s.deepSpace===1:s.deepSpace===undefined)&&(s.difficulty===undefined||Object.hasOwn(D.difficulties,s.difficulty))&&['classic','cycle'].includes(s.marketRules)&&integer(s.cycleSince,1,s.day+30)&&(s.cycleSince<=s.day||s.cycleSince%30===1)&&
+      const valid=(s.horizonUnlocked===undefined?s.day<200:Array.isArray(s.horizonUnlocked)&&s.horizonUnlocked.length===HorizonContent.regions.filter(r=>s.day>=r.day).length&&unique(s.horizonUnlocked,x=>x)&&s.horizonUnlocked.every(id=>HorizonContent.regions.some(r=>r.id===id&&s.day>=r.day)))&&(s.day>=D.gateDay?s.deepSpace===1:s.deepSpace===undefined)&&(s.difficulty===undefined||Object.hasOwn(D.difficulties,s.difficulty))&&['classic','cycle'].includes(s.marketRules)&&integer(s.cycleSince,1,s.day+30)&&(s.cycleSince<=s.day||s.cycleSince%30===1)&&
         (s.sectorVeteran===undefined||s.sectorVeteran===true)&&(s.sectorDeliveries===undefined||integer(s.sectorDeliveries))&&integer(s.security.bounty)&&SectorNews.valid(s)&&PortDispatch.valid(s)&&Expansion.valid(s)&&DockStory.valid(s.dockPage)&&Handover.valid(s.story)&&s.version===1&&integer(s.day,1)&&integer(s.tick,0,3)&&integer(s.cash)&&integer(s.seed,0,4294967295)&&finite(s.rep,0,100)&&Number.isSafeInteger(s.realized)
         &&s.frontier===1&&integer(s.dealSerial)&&Escort.valid(s)&&Staff.valid(s.hr)&&Commerce.valid(s.exchange,s)&&Commerce.freeShips(s)>=0&&Freight.valid(s.freight,s.day,s)&&integer(s.expenses.research)&&integer(s.expenses.marketing)&&Leisure.valid(s.leisure)
         &&Object.keys(s.tech).length===D.techs.length&&D.techs.every(t=>integer(s.tech[t.id],0,3))

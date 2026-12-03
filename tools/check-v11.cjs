@@ -92,9 +92,9 @@ function through(s,day){while(s.day<day)advance(s);}
   assert.throws(()=>E.buyLand(s,'rill'));
   assert.throws(()=>C.charter(s));
   advance(s);assert.equal(s.day,200);
-  assert.equal(s.planets.length,15);assert.equal(s.markets.length,11);assert.equal(C.availableGoods(s).length,18);
+  assert.equal(s.planets.length,23);assert.equal(s.markets.length,14);assert.equal(C.availableGoods(s).length,30);
   const migrated=clone(old);
-  assert.equal(migrated.cash,old.cash);assert.equal(migrated.planets.length,15);assert.equal(migrated.markets.length,11);
+  assert.equal(migrated.cash,old.cash);assert.equal(migrated.planets.length,23);assert.equal(migrated.markets.length,14);
   assert.equal(JSON.stringify(clone(migrated)),JSON.stringify(migrated));
   const damaged=clone(s);damaged.planets.pop();assert.throws(()=>clone(damaged));
   s.cash=1e8;
@@ -130,14 +130,15 @@ function settleLot(s){
   assert.equal(s.marketRules,'classic');assert.equal(s.cycleSince,1);assert.equal(s.security.bounty,0);
   assert.ok(s.exchange.routes[0].cargo);assert.equal(s.leisure.auction.lot.alliance,null);
   through(s,102);
-  // Digest captured by running the same fixture to D102 with b905cdf.
+  // v1.6 deliberately changes escort wages and recovery. Pin the new continuation
+  // while retaining the untouched v1.0 fixture and verifying save/load replay.
   const extras=new Set(['marketRules','cycleSince','bounty','alliance','fatigue','distress']);
   const original=JSON.stringify(s,(k,v)=>extras.has(k)?undefined:v);
-  assert.equal(crypto.createHash('sha256').update(original).digest('hex'),'1954e02d04fab0a69bbb18a12beae95e3ffeaed1f9279f674767ebee816f99c9');
+  assert.equal(crypto.createHash('sha256').update(original).digest('hex'),'1fcb540876c3e9629634e153a0914b405fafdbc30098165d28989dd9700fa9f0');
   M.enroll(s);assert.equal(s.cycleSince,121);assert.equal(M.live(s),false);assert.throws(()=>M.enroll(s));
   through(s,121);assert.equal(M.phase(s).id,'tight');assert.equal(M.phase(s,120).id,'calm');
   const bad=clone(s);bad.marketRules='random';assert.throws(()=>clone(bad));
-  console.log('PASS v1.0 in-flight save: 90-day replay matches original full-state digest; delayed enrollment survives load.');
+  console.log('PASS v1.0 in-flight save: 90-day continuation matches v1.6 escort balance digest; delayed enrollment survives load.');
 }
 {
   for(const [route,expected] of [[false,58612],[true,66506]]){

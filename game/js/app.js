@@ -134,15 +134,15 @@
     if(page==='dashboard'){
       const unlocked=state.day>=D.gateDay;
       for(const b of document.querySelectorAll('[data-act="galaxy"]')){
-        b.disabled=b.dataset.id!=='astra'&&!unlocked;b.setAttribute('aria-pressed',String(map.galaxy===b.dataset.id));
+        b.disabled=state.day<D.unlockDay(b.dataset.id);b.setAttribute('aria-pressed',String(map.galaxy===b.dataset.id));
       }
-      $('#gate-status').textContent=unlocked?'은하 관문 개통 · 항성간 상장사 3곳':'D200 개통 · '+(D.gateDay-state.day)+'일 남음';
+      $('#gate-status').textContent=unlocked?'개통 항구 '+state.planets.length+'곳 · 상장사 '+state.markets.length+'곳':'D200 개통 · '+(D.gateDay-state.day)+'일 남음';
       $('#map-system').textContent=map.galaxy.toUpperCase()+' SYSTEM';
-      $('#map-sector').textContent=map.galaxy==='astra'?'SECTOR 07':'은하 관문';
+      $('#map-sector').textContent=HorizonContent.regions.find(r=>r.id===map.galaxy)?.stars.join(' · ')||(map.galaxy==='astra'?'SECTOR 07':'은하 관문');
       $('#galaxy').setAttribute('aria-label',D.galaxies[map.galaxy]+' 은하 무역 지도');
       $('.map-legend b').textContent=map.visible.filter(p=>p.id!=='hq').length+'개 행성';
       $('#ticker-list').innerHTML=U.tickers(state);$('#fleet').innerHTML=U.fleet(state);$('#logs').innerHTML=U.logs(state.logs.slice(0,4));$('#breakdown').innerHTML=U.bars(state);
-      $('#management-benefits').innerHTML=Freight.veteranPanel(state)+Expansion.benefitsView(state);
+      $('#management-benefits').innerHTML=Expansion.frontierView(state)+Freight.veteranPanel(state)+Expansion.benefitsView(state);
     }else if(page==='port')workspace.innerHTML=Freeport.port(state,venue,currentShelf());
     else if(page==='lounge')workspace.innerHTML=Freeport.lounge(state,currentShelf());
     else workspace.innerHTML=U[page](state,page==='exchange'?exchangePort:period);
@@ -290,8 +290,9 @@
           try{await continueSlot('manual');}finally{switchingCompany=false;}
           return;
         case 'activateMarket':if(modal?.kind==='marketPhase'){MarketCycle.activateToday(state);changed();}return;
+        case 'relief': Expansion.relief(state);break;
         case 'galaxy':
-          if(Object.hasOwn(D.galaxies,id)&&(id==='astra'||state.day>=D.gateDay)){map.setGalaxy(id);render();}return;
+          if(Object.hasOwn(D.galaxies,id)&&state.day>=D.unlockDay(id)){map.setGalaxy(id);render();}return;
         case 'raiseDifficulty':
           if(modal?.kind==='marketPhase'){E.raiseDifficulty(state,$('#raise-difficulty').value);changed();}return;
         case 'enrollMarket':if(modal?.kind==='marketPhase'){MarketCycle.enroll(state);changed();}return;

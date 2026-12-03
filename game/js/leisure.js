@@ -82,8 +82,8 @@ window.Leisure = (() => {
   function cruiseView(s,id){
     const [ship,port]=id.split('/');
     const item=get(ship);
-    if(!item||source(item)!=='hangar'||!s.leisure.owned.includes(ship)||!Registry.ports(ship).includes(port))throw Error('인도된 비행선과 목적지를 선택하세요.');
-    return '<canvas class="cruise-view" width="384" height="150" aria-label="'+destinations[port]+' 유람 비행"></canvas><p class="lux-origin">'+destinations[port]+'</p><p class="hint">'+item.name+' 운항 중 · 기항지를 선택하면 관측 궤도로 진입합니다.</p><div class="action-row">'+Registry.ports(ship).map((key)=>UI.btn(GameData.planets.find(p=>p.id===key).name,'cruise',ship+'/'+key,port===key,false)).join('')+'</div>';
+    if(!item||source(item)!=='hangar'||!s.leisure.owned.includes(ship)||!Registry.ports(ship,s).includes(port))throw Error('인도된 비행선과 목적지를 선택하세요.');
+    return '<canvas class="cruise-view" width="384" height="150" aria-label="'+(destinations[port]||GameData.planets.find(p=>p.id===port)?.name+' 항성 관측 궤도')+' 유람 비행"></canvas><p class="lux-origin">'+(destinations[port]||GameData.planets.find(p=>p.id===port)?.name+' 항성 관측 궤도')+'</p><p class="hint">'+item.name+' 운항 중 · 기항지를 선택하면 관측 궤도로 진입합니다.</p><div class="action-row">'+Registry.ports(ship,s).map((key)=>UI.btn(GameData.planets.find(p=>p.id===key).name,'cruise',ship+'/'+key,port===key,false)).join('')+'</div>';
   }
   function fly(canvas,id,t){
     const ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height;

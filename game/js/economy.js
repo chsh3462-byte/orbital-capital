@@ -51,7 +51,7 @@ window.Economy = (() => {
     const mult=1+s.ads.reduce((a,b)=>a+D.campaigns.find(c=>c.id===b.id).boost,0);
     const demand=s.markets.reduce((a,r)=>a+r.price/D.rivals.find(d=>d.id===r.id).price,0)/s.markets.length;
     const effect=PortDispatch.active(s);
-    const trade=Math.round(regular*420*Math.max(.8,Math.min(1.2,demand))*(1+s.tech.warp*.18)*(1+s.tech.cargo*.22)*(s.event?.id==='boom'?1.35:1)*mult*(1+Expansion.bonus(s,'trade'))*(1+(effect?.trade||0)/100));
+    const trade=Math.round(regular*420*Math.max(.8,Math.min(1.2,demand))*(1+[0,.22,.35,.43][s.tech.warp])*(1+[0,.22,.36,.46][s.tech.cargo])*(s.event?.id==='boom'?1.35:1)*mult*(1+Expansion.bonus(s,'trade'))*(1+(effect?.trade||0)/100));
     const facility=Math.round(owned.flatMap(p=>p.buildings).reduce((a,id)=>a+D.facilities.find(f=>f.id===id).income,0)*(1+s.tech.core*.25)*(s.event?.id==='breakthrough'?1.30:1)*mult*(1+(effect?.facility||0)/100));
     const dividend=s.markets.reduce((a,r)=>a+dividendFor(s,r),0);
     const discount=Handover.has(s,'mission_second_outpost')?Math.round(s.exchange.routes.length*480*.05):0;
@@ -65,6 +65,7 @@ window.Economy = (() => {
     const cruise=Expansion.collection(s).cruise,auctionIncome=s.management?.auctionIncome||0,interest=Expansion.interest(s);
     const bounty=s.security.bounty||0;
     const dispatch=PortDispatch.accounts(s);
+    if(s.management?.reliefStarted===s.day-2)dispatch.income+=6000;
     if(s.news){dispatch.cost+=s.news.paid;dispatch.income+=s.news.award;}
     const revenue=dispatch.income+bounty+trade+facility+dividend+contract+goodsSales+cruise+auctionIncome,cost=dispatch.cost+fleetCost+landCost+risk+research+marketing+goodsCost+wages+interest;
     return {...(dispatch.income?{dispatchIncome:dispatch.income}:{}),...(dispatch.cost?{dispatchCost:dispatch.cost}:{}),bounty,goodsSales,goodsCost,wages,trade,contract,facility,dividend,cruise,auctionIncome,interest,fleetCost,landCost,risk,research,marketing,revenue,cost,net:revenue-cost};
@@ -134,7 +135,7 @@ window.Economy = (() => {
   }
   function researchCost(s,id){
     const next=s.tech[id]+1;
-    return Math.ceil(D.techs.find(t=>t.id===id).cost*next*(next+1)/2*(1-Expansion.bonus(s,'research'))*D.difficulty(s).research/100*(PortDispatch.active(s)?.perk==='patent'?.8:1));
+    return Math.ceil(D.techs.find(t=>t.id===id).cost*next*(next+1)/2*(next===1?.65:next===2?.85:1)*(1-Expansion.bonus(s,'research'))*D.difficulty(s).research/100*(PortDispatch.active(s)?.perk==='patent'?.8:1));
   }
   function research(s,id,usePoint=false){
     const t=D.techs.find(t=>t.id===id);if(!t||s.tech[id]>=MAX)throw Error('최종 연구 단계입니다.');

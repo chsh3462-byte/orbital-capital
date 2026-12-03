@@ -23,7 +23,8 @@ window.Commerce = (() => {
     {deep:true,id:'mirror',name:'분광 거울',origin:'lyra',hub:'opal',base:665,art:'ex-lens-mirror',use:'오팔 분광 관측용 광학 부품'},
     {deep:true,id:'seal',name:'진공 봉합제',origin:'calyx',hub:'nix',base:475,art:'luxSeed',use:'극저온 화물 컨테이너의 기밀재'}
   );
-  const availableGoods=s=>s.day>=GameData.gateDay?goods:goods.filter(g=>!g.deep);
+  goods.push(...HorizonContent.goods);
+  const availableGoods=s=>goods.filter(g=>s.day>=(g.unlockDay||(g.deep?GameData.gateDay:1)));
   const byId = id => goods.find(g => g.id === id);
   const port = id => GameData.planets.find(p => p.id === id);
   const integer = (n, lo=0, hi=Number.MAX_SAFE_INTEGER) => Number.isSafeInteger(n) && n>=lo && n<=hi;

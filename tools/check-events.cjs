@@ -10,8 +10,8 @@ const day=s=>{let row;while(!row)row=E.step(s);return row;};
 const saved=s=>JSON.stringify(s);
 const restore=s=>S.validate(JSON.parse(s));
 const counts=Object.fromEntries(['market','corporate','decision','chain'].map(g=>[g,C.templates.filter(t=>t.group===g).length]));
-assert.deepEqual(counts,{market:12,corporate:8,decision:8,chain:4});
-assert.equal(new Set(C.templates.map(t=>t.id)).size,32);
+assert.deepEqual(counts,{market:24,corporate:16,decision:16,chain:12});
+assert.equal(new Set(C.templates.map(t=>t.id)).size,68);
 for(const t of C.templates){
   assert.equal(N.weight(t,t.phase),3);assert.equal(N.weight(t,'other'),1);
   if(t.group==='market')assert.ok(t.stages[0].days>=3&&t.stages[0].days<=7);
@@ -47,7 +47,7 @@ for(let run=1;run<=24;run++){
     }
   }
 }
-assert.equal(examples.size,32);assert.equal(peak,3);assert.equal(chainEnds.size,4);assert.ok(bindings.size>=300);
+assert.equal(examples.size,68);assert.equal(peak,3);assert.equal(chainEnds.size,12);assert.ok(bindings.size>=300);
 assert.deepEqual(Object.values(baseTargets).map(s=>s.size),[9,9,8,3]);
 const example=id=>{const sample=examples.get(id),s=restore(sample.state);return [s,s.news.active.find(e=>e.id===sample.id)];};
 for(const t of C.templates.filter(t=>t.options)){
@@ -100,5 +100,5 @@ for(const t of C.templates.filter(t=>t.options)){
   const legacy=restore(fs.readFileSync(path.join(__dirname,'fixtures/v10-in-transit.json'),'utf8'));
   assert.equal(legacy.news,undefined);N.enable(legacy,42);restore(saved(legacy));assert.ok(legacy.exchange.routes[0].cargo);
 }
-console.log('PASS 32 templates, '+bindings.size+' distinct pre-gate bindings in '+(24*135)+' days, 9 ports/9 goods/8 firms/3 foundations, all four chains, cap '+peak+', cooldown and expiry.');
+console.log('PASS 68 templates, '+bindings.size+' distinct pre-gate bindings in '+(24*135)+' days, 9 ports/9 goods/8 firms/3 foundations, all 12 chains, cap '+peak+', cooldown and expiry.');
 console.log('PASS paid decisions, failure/default, single settlement, historical quotes, route risk, stock/dividend, auction, merger retirement and deterministic slot replay.');

@@ -51,12 +51,32 @@ window.PortDispatch = (() => {
             end('조합과 귀환 운임을 정산한다','대기 명단의 마지막 줄에 도착 도장이 찍혔습니다.',5100,2),
             end('귀환 기술자들과 거점 정비를 시작한다','기술자들이 부두 설비를 복구합니다. 자사 정기편이 부품을 공급합니다.',0,4,-15,55)])]}
   };
+  const newCases=[
+    ['beacon','등대지기의 미납 장부','베일 관측항','등대가 전력 요금을 내지 못했습니다. 구조 신호와 광고 계약이 같은 수신기에 들어옵니다.','렌즈를 수리한다','광고주의 독점 시간을 판다','안전 신호를 무료 공개한다','미납 전력 계약을 인수한다','연체 채권을 재판매한다','항만과 공동 전력망을 연다','escort'],
+    ['orchard','온실의 마지막 수확','헤스티아 온실','난방이 끊긴 온실에 마지막 열매가 남았습니다. 식당과 종자은행이 각각 연락했습니다.','수확 작업을 지원한다','귀빈 식당에 전량 넘긴다','항만 식당에 나눠 공급한다','종자 보관실을 복구한다','특허 종자 사용권을 판다','농원과 장기 운송을 맺는다','tea'],
+    ['clock','두 개의 출항 시각','카덴자 배선실','공식 시계와 선주의 시계가 다릅니다. 한 번의 선적 지연이 위약금 분쟁으로 번졌습니다.','항법 시계를 교정한다','민간 보정료를 받는다','교정표를 공개한다','계약서 원본을 조사한다','위약 채권을 중개한다','조합에 표준 계약서를 제공한다','patent'],
+    ['museum','빈 액자 속 인수증','오로라 미술관','기증자가 그림의 운송비를 잊었습니다. 수장고에서 원본 인수증이 발견됐습니다.','수장고 조사비를 낸다','기증자에게 보관료를 청구한다','미술관에 자료를 돌려준다','순회 전시를 보증한다','독점 표값을 정산한다','항만 공동 전시를 연다',null],
+    ['blackbox','잔해 속 마지막 목소리','움브라 인양조','파손된 선단의 기록장치를 찾았습니다. 보험사는 화물 목록만, 가족들은 마지막 목소리를 원합니다.','기록장치를 복원한다','보험사에 증거를 양도한다','가족에게 녹음을 전달한다','잔해 회수를 보증한다','금속 매각금을 받는다','안전 항로 표지를 설치한다','escort'],
+    ['union','광산 교대의 빈 의자','모르스 광산조합','야간조가 임금 미지급으로 멈췄습니다. 광맥은 살아 있지만 새 교대는 들어오지 않습니다.','교대 임금을 선지급한다','출하 채권으로 회수한다','조합과 공동 선적한다','소유주의 채무를 조사한다','담보 설비를 중개한다','기술자 공동 정비소를 연다','patent'],
+    ['archive','별이 지워진 지도','이오네 도서항','새 항성표의 한 구역이 비어 있습니다. 개인 소장가와 공공 관측소가 원판을 찾습니다.','원판 복원비를 낸다','소장가에 전용 판본을 판다','관측소에 무료 제공한다','탐사대의 귀환편을 예약한다','탐사 기록 중개료를 받는다','귀환선에 공동 선석을 연다','gate'],
+    ['garden','귀환선의 작은 숲','에덴 종자항','귀환선 화물칸에서 묘목이 자랍니다. 검역관은 압류를, 승무원은 고향의 숲을 말합니다.','독립 검역을 의뢰한다','민간 정원에 이식권을 판다','승무원에게 묘목을 돌려준다','격리 온실을 임차한다','희귀 묘목의 임대료를 받는다','항만 공동 정원을 개방한다',null]
+  ];
+  for(const [i,[id,title,sender,message,a,a0,a1,b,b0,b1,perk]] of newCases.entries()){
+    const day=i<4?200:i<6?260:320;
+    cases[id]={title,sender,message,day,paths:[
+      path(a,1800+i*230,'담당자가 현장을 확인하고 다음 날 결과를 보내기로 했습니다.',sender+' · “처리는 끝났습니다. 대금을 받을지 공동 계약으로 이어갈지 결정해 주세요.”',[
+        end(a0,title+'의 일회 계약을 정산했습니다. 다음 요청에는 새로운 조건이 적용됩니다.',4500+i*550,-2),
+        end(a1,sender+'가 공동 선적과 안전 자료를 개방했습니다.',600+i*80,3,12,0,perk)]),
+      path(b,1100+i*170,'원본 기록과 현장 확인을 함께 진행합니다.',sender+' · “협의가 끝났습니다. 단기 정산과 거점 협력 중 선택할 수 있습니다.”',[
+        end(b0,b0+' 조건의 정산서가 도착했습니다.',2800+i*400,0),
+        end(b1,b1+' 협약에 서명했습니다. 정기편 일부를 협력 사업에 배정합니다.',0,4,-8,18,perk)])]};
+  }
   const integer = Number.isSafeInteger;
   function valid(s) {
     const d=s.dispatch;
     if(d===undefined)return true;
     if(!d||!Object.hasOwn(cases,d.id)||!integer(d.opened)||d.opened<1||d.opened>s.day||
-      (d.id==='gate'&&d.opened<GameData.gateDay))return false;
+      (d.opened<(cases[d.id].day||(d.id==='gate'?GameData.gateDay:1))))return false;
     if(d.recent!==undefined&&(!Array.isArray(d.recent)||d.recent.length>3||new Set(d.recent).size!==d.recent.length||!d.recent.every(id=>Object.hasOwn(cases,id))))return false;
     const closed=d.closed!==undefined;
     if(closed&&(!integer(d.closed)||d.closed<d.opened||d.closed>s.day))return false;
@@ -70,6 +90,8 @@ window.PortDispatch = (() => {
     const prior=s.dispatch;
     if(prior&&(prior.closed===undefined||s.day<prior.closed+6))return null;
     const picks=[];
+    const extra=newCases.map(c=>c[0]).filter(id=>s.day>=cases[id].day);
+    if(extra.length&&prior){const all=[...extra,'gate','cold','mold','tow'],offset=Math.floor(s.day/6)%all.length;picks.push(...all.slice(offset),...all.slice(0,offset));}
     if(s.day>=GameData.gateDay)picks.push('gate');
     if(s.freight||s.event?.id==='risk'||s.exchange.routes.length)picks.push('tow');
     if(s.event?.id==='breakthrough')picks.push('mold');
@@ -154,5 +176,5 @@ window.PortDispatch = (() => {
     return header+'<p>'+p.reply+'</p>'+UI.kv('응답 마감','D'+(d.opened+3)+' 결산 전')+p.endings.map((result,i)=>
       '<button class="list-choice" data-act="dispatchChoice" data-id="'+d.id+'/reply/'+i+'"><span>'+result.label+'<small>'+terms(result)+'</small></span></button>').join('');
   }
-  return {valid,offer,active,choose,advance,accounts,status,view};
+  return {cases,valid,offer,active,choose,advance,accounts,status,view};
 })();

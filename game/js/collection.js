@@ -173,6 +173,8 @@
     ['horizon','수평선의 경첩',8400,'경첩을 조금 열면 두 기항지의 일몰이 같은 틈 사이로 보입니다.'],
     ['zero','영번 도약문의 초석',30000,'최초의 도약 장부에서 지워진 영번 좌표가 초석 바닥의 마모 흔적과 일치합니다.']
   ]);
+  const extra=typeof module!=='undefined'?require('./horizon-content.js'):HorizonContent;
+  items.push(...extra.items);Object.assign(ships,extra.ships);
   const collection={items,ships};
   if(typeof module!=='undefined'&&module.exports)module.exports=collection;
   else window.Collection=collection;

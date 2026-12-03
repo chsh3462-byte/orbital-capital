@@ -18,7 +18,7 @@ window.ExchangeUI = (() => {
       const change=q.bid-C.quote(s,place,g.id,s.day-1).bid;
       const role=g.origin===place?'현지 특산품':g.hub===place?'주요 소비지':'일반 유통';
       return ['<span class="item-line">'+PixelArt.thumb(g.art,32)+'<b>'+g.name+'</b></span>',role+' · '+q.demand,U.money(q.ask),U.money(q.bid),
-        s.day===GameData.gateDay&&(g.deep||p.galaxy)?'개장':(change>0?'+':'')+change+' CR',h?h.qty+'상자':'—',U.btn('매매 · 시세','goodsOrder',g.id,false,false)];
+        s.day===Math.max(p.unlockDay||(p.galaxy?200:1),g.unlockDay||(g.deep?200:1))?'개장':(change>0?'+':'')+change+' CR',h?h.qty+'상자':'—',U.btn('매매 · 시세','goodsOrder',g.id,false,false)];
     });
     const license=s.day<GameData.gateDay?'':e.interstellar?' · 항성간 운송사 면허 보유':U.btn('항성간 면허 · '+U.money(C.charterFee),'charterCarrier','',!e.carrier||s.cash<C.charterFee,false)+'<small> 전문 운송사 전용 · 은하 간 통행료 200 CR / 매각 대금 +10%</small>';
     const stocks=e.stock.map(h=>{
@@ -39,7 +39,7 @@ window.ExchangeUI = (() => {
     const U=UI,g=C.byId(id),h=C.holding(s,place,id);
     const rows=GameData.available(GameData.planets,s.day).map(p=>{
       const q=C.quote(s,p.id,id);
-      const days=Math.min(7,s.day-((p.galaxy||g.deep)?GameData.gateDay:1)+1);
+      const days=Math.min(7,s.day-Math.max(p.unlockDay||(p.galaxy?200:1),g.unlockDay||(g.deep?200:1))+1);
       const bids=Array.from({length:days},(_,i)=>C.quote(s,p.id,id,s.day-days+1+i).bid);
       return [p.name,p.id===g.origin?'특산지':p.id===g.hub?'주요 소비지':'일반',q.demand,U.money(q.ask),U.money(q.bid),U.spark(bids,'#83cbbb')];
     });
@@ -68,7 +68,7 @@ window.ExchangeUI = (() => {
       const sales=lines.reduce((n,l)=>n+l.qty*C.quote(s,to,l.good).bid,0);
       const gain=Math.round(sales*C.salesFactor({from,to},s))-lines.reduce((n,l)=>n+l.qty*C.quote(s,from,l.good).ask,0);
       read('routeQuote').textContent=lines.length&&lines.every(l=>Number.isInteger(l.qty)&&l.qty>0)&&count<=limit&&from!==to?
-        (C.crossGate(from,to)?'결산 3회 · 관문료 '+C.gateFee({from,to},s)+' CR':'결산 2회 · 관문료 없음')+' · 습격 '+Escort.risk(grade,s,to)+'% · 방어 성공 '+Escort.chance(guard,s)+'% · '+count+' / '+limit+'상자 · 현재 재고 반영 필요 자금 '+UI.money(C.loadingCost(s,{from,to,lines}))+' · 습격 피해 전 예상 매매손익 '+UI.money(gain-C.gateFee({from,to},s))+' (도착 시세에 따라 변동)':'서로 다른 항구와 적재 한도 안의 수량을 선택하세요. 한도 '+limit+'상자';
+        (C.crossGate(from,to)?'결산 3회 · 관문료 '+C.gateFee({from,to},s)+' CR':'결산 2회 · 관문료 없음')+' · 습격 '+Escort.risk(grade,s,to)+'% · 방어 성공 '+Escort.chance(guard,s)+'% · 방어 실패 손실 '+[50,50,28,10][guard]+'% 이하 · '+count+' / '+limit+'상자 · 현재 재고 반영 필요 자금 '+UI.money(C.loadingCost(s,{from,to,lines}))+' · 습격 피해 전 예상 매매손익 '+UI.money(gain-C.gateFee({from,to},s))+' (도착 시세에 따라 변동)':'서로 다른 항구와 적재 한도 안의 수량을 선택하세요. 한도 '+limit+'상자';
     }else if(read('goodsQuote')){
       const n=read('goodsQty').valueAsNumber,q=C.quote(s,place,id);
       read('goodsQuote').textContent=Number.isInteger(n)&&n>=1&&n<=1000?'총 매수액 '+UI.money(q.ask*n)+' · 총 매도액 '+UI.money(q.bid*n):'1~1,000상자를 입력하세요.';

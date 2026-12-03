@@ -14,6 +14,17 @@ window.Expansion=(()=>{
     NIX:{name:'극저온 공정',desc:'유료 연구비 −16%',research:.16},
     ARC:{name:'변경 호송 협약',desc:'경호 일급 −20% · 습격 방어 +6%p (최대 97%)',escort:.20,defense:6}
   };
+  Object.assign(passives,{
+    AUR:{name:'항성광 정비',desc:'화물선 유지비 −5%',fleet:.05},
+    VER:{name:'생태 보급망',desc:'오로라 발광 효모·배양액 매입 −2%',goods:['aurora-goods-2','aurora-goods-8'],discount:.02},
+    CAD:{name:'정밀 합금 규격',desc:'지정 항로 적재량 +2상자',capacity:2},
+    UMB:{name:'심층 원료 계약',desc:'움브라 암흑 규사·니켈 매입 −2%',goods:['umbra-goods-0','umbra-goods-2'],discount:.02},
+    ECH:{name:'항성 결제 청산',desc:'미합병 회사 배당 +8%',dividend:.08},
+    NOC:{name:'잔해 회수 협약',desc:'경호 일급 −8%',escort:.08},
+    ION:{name:'공개 연구망',desc:'유료 연구비 −8%',research:.08},
+    EDN:{name:'귀환선 공급망',desc:'정기편 매출 +8%',trade:.08},
+    AST:{name:'관측 호송 협정',desc:'습격 방어 +4%p (최대 97%)',defense:4}
+  });
   const presets={
     free:{name:'자유 경영',cash:100000,fleet:1,desc:'100,000 CR · 화물선 1척 · 기존 항구 실습'},
     debt:{name:'부채 구조조정',cash:45000,fleet:1,debt:120000,desc:'45,000 CR · 화물선 1척 · 부채 120,000 CR, 일 이자 0.15% (올림). 부분 상환 가능'},
@@ -70,19 +81,33 @@ window.Expansion=(()=>{
     Economy.charge(s,n);s.management.debt-=n;
     Economy.note(s,'finance','구조조정 부채 상환',n.toLocaleString('ko-KR')+' CR');
   }
+  function relief(s){
+    if(s.cash>=15000||s.management.reliefStarted!==undefined&&s.day<s.management.reliefStarted+12)throw Error('보유 현금 15,000 CR 미만일 때 12일마다 수주할 수 있습니다.');
+    s.management.reliefStarted=s.day;
+    Economy.note(s,'finance','공동항만 서류 정리 수주','선박·선금 없이 D'+(s.day+2)+' 결산에 6,000 CR 지급. 미지급 운영비가 있으면 먼저 정산합니다.');
+  }
+  function frontierView(s){
+    const U=UI,started=s.management?.reliefStarted,eligible=s.cash<15000&&(started===undefined||s.day>=started+12);
+    return U.panel('은하 개척 일정 · 위기 지원','<div class="padded"><div class="horizon-regions">'+Object.entries(GameData.galaxies).map(([id,name])=>{
+      const day=GameData.unlockDay(id),ports=GameData.planets.filter(p=>(p.galaxy||'astra')===id),open=s.day>=day;
+      return '<article><strong>'+name+'</strong><span>'+(open?'개통 · '+ports.length+'개 항구':'D'+day+' · '+(day-s.day)+'일 후')+'</span>'+U.btn(open?'지도 열기':'개통 대기','galaxy',id,!open,false)+'</article>';
+    }).join('')+'</div><p class="hint">관문 개통은 달력 일수 기준입니다. D200부터 섹터 뉴스를 자동 수신합니다. 신규 은하의 습격 위험은 오로라 +4 / 움브라 +9 / 엘리시움 +14%p입니다. 정비 후 지역 특산지와 소비항의 가격 차를 확인하세요.</p>'+
+      U.kv('공동항만 단기 업무',started!==undefined&&s.day<=started+2?'D'+(started+2)+' 결산 · 6,000 CR':eligible?'수주 가능 · 선박과 선금 불필요':started!==undefined&&s.day<started+12?'D'+(started+12)+' 재수주 가능':'보유 현금 15,000 CR 미만 시 수주 가능')+
+      U.btn('서류 정리 수주 · 이틀 뒤 6,000 CR','relief','',!eligible,false)+'<p class="hint">12일마다 한 번. 미지급 운영비가 있으면 보상으로 먼저 정산합니다. 운송이 적자라면 항로·대기 경호·채용 규모를 함께 줄이세요.</p></div>');
+  }
   function score(s){
     const m=s.management||{preset:'free',startDay:Math.min(11,s.day),initialWorth:null,legacy:true};
     const days=Math.max(0,s.day-m.startDay),netWorth=worth(s),c=collection(s);
-    return {companyCount:s.markets.length,difficulty:s.difficulty||'standard',marketRules:s.marketRules||'classic',preset:m.preset,day:s.day,days,netWorth,perDay:days?Math.round(netWorth/days):null,
+    return {collectionCount:Leisure.catalog.length,companyCount:s.markets.length,difficulty:s.difficulty||'standard',marketRules:s.marketRules||'classic',preset:m.preset,day:s.day,days,netWorth,perDay:days?Math.round(netWorth/days):null,
       growthPerDay:days&&m.initialWorth!==null?Math.round((netWorth-m.initialWorth)/days):null,
       cash:s.cash,mergers:active(s).length,collected:c.total,legacy:m.legacy};
   }
   function valid(s){
     const m=s.management,n=v=>Number.isSafeInteger(v)&&v>=0;
     const row=r=>r&&(r.difficulty===undefined||Object.hasOwn(GameData.difficulties,r.difficulty))&&Object.hasOwn(presets,r.preset)&&(r.marketRules===undefined||['classic','cycle'].includes(r.marketRules))&&n(r.day)&&n(r.days)&&Number.isSafeInteger(r.netWorth)&&n(r.cash)
-      &&(r.companyCount===undefined||r.companyCount===GameData.available(GameData.rivals,r.day).length)&&n(r.mergers)&&r.mergers<=(r.companyCount??8)&&n(r.collected)&&r.collected<=150&&typeof r.legacy==='boolean'
+      &&(r.companyCount===undefined||[8,11,14,17,20].includes(r.companyCount)&&r.companyCount<=GameData.available(GameData.rivals,r.day).length)&&n(r.mergers)&&r.mergers<=(r.companyCount??8)&&n(r.collected)&&r.collected<=(r.collectionCount??150)&&(r.collectionCount===undefined||[150,270].includes(r.collectionCount))&&typeof r.legacy==='boolean'
       &&[r.perDay,r.growthPerDay].every(v=>v===null||Number.isSafeInteger(v));
-    return m&&Object.hasOwn(presets,m.preset)&&n(m.startDay)&&m.startDay>=1&&m.startDay<=s.day&&n(m.debt)
+    return m&&(m.reliefStarted===undefined||Number.isSafeInteger(m.reliefStarted)&&m.reliefStarted>=1&&m.reliefStarted<=s.day)&&Object.hasOwn(presets,m.preset)&&n(m.startDay)&&m.startDay>=1&&m.startDay<=s.day&&n(m.debt)
       &&(m.initialWorth===null||Number.isSafeInteger(m.initialWorth))&&typeof m.legacy==='boolean'&&(m.auctionIncome===undefined||n(m.auctionIncome))
       &&Array.isArray(s.runArchive)&&s.runArchive.length<=20&&s.runArchive.every(row)
       &&(s.story?.baseFleet!==0||m.preset==='broker');
@@ -97,9 +122,9 @@ window.Expansion=(()=>{
   }
   function scoreView(s){
     const U=UI,r=score(s),rate=v=>v===null?'—':U.money(v),rows=[['현재',r],...(s.runArchive||[]).map((r,i)=>['이전 '+(i+1),r])];
-    const summary='<div class="score-metrics">'+[['순자산 / 경과일',rate(r.perDay)],['경과일',r.days+'일'+(r.legacy?' · 추정':'')],['완료 M&A',r.mergers+' / '+(r.companyCount??8)],['소장품 수집률',(r.collected/150*100).toFixed(1)+'% · '+r.collected+'/150']].map(([label,value])=>'<div><span>'+label+'</span><strong>'+value+'</strong></div>').join('')+'</div>';
+    const summary='<div class="score-metrics">'+[['순자산 / 경과일',rate(r.perDay)],['경과일',r.days+'일'+(r.legacy?' · 추정':'')],['완료 M&A',r.mergers+' / '+(r.companyCount??8)],['소장품 수집률',(r.collected/(r.collectionCount??150)*100).toFixed(1)+'% · '+r.collected+'/'+r.collectionCount]].map(([label,value])=>'<div><span>'+label+'</span><strong>'+value+'</strong></div>').join('')+'</div>';
     return U.panel('경영 성적표',summary+U.table(['기록 / 프리셋','경과일','보유 현금','순자산','순자산 / 일','순증가 / 일','완료 M&A','수집률'],rows.map(([label,r])=>[
-      label+' · '+presets[r.preset].name+' · '+GameData.difficulty(r).name+' · '+(r.marketRules==='cycle'?'변동':'고정'),r.days+'일'+(r.legacy?' (추정)':''),U.money(r.cash),U.money(r.netWorth),rate(r.perDay),rate(r.growthPerDay),r.mergers+' / '+(r.companyCount??8),r.collected+' / 150 · '+(r.collected/150*100).toFixed(1)+'%']))+
+      label+' · '+presets[r.preset].name+' · '+GameData.difficulty(r).name+' · '+(r.marketRules==='cycle'?'변동':'고정'),r.days+'일'+(r.legacy?' (추정)':''),U.money(r.cash),U.money(r.netWorth),rate(r.perDay),rate(r.growthPerDay),r.mergers+' / '+(r.companyCount??8),r.collected+' / '+(r.collectionCount??150)+' · '+(r.collected/(r.collectionCount??150)*100).toFixed(1)+'%']))+
       '<p class="padded hint">순자산 = 현금 + 주식 시가 + 행성·시설 원가 + 화물선 척당 27,500 CR + 재고 현지 매도가 + 운송 중 화물 원가 + 소장품 도록가 + 경매 예치금 − 미지급 운영비 − 대출·구조조정 부채. 최초 10일 예시 장부는 경과일에서 제외합니다. 0일은 일당 지표를 표시하지 않습니다. 구버전의 시작 순자산은 알 수 없어 순증가/일은 표시하지 않습니다. 이전 회사 기록은 이 저장에 최근 20개까지 보관됩니다.</p>');
   }
   function debtView(s){
@@ -108,7 +133,7 @@ window.Expansion=(()=>{
       '<label class="field">부분 상환액 <input id="debt-payment" type="number" min="1" max="'+Math.min(debt,s.cash)+'" step="1" value="'+Math.min(debt,s.cash,10000)+'"></label>'+UI.btn('부채 상환','repayDebt','',!s.cash)+'</div>'):'';
   }
   function presetsView(replace){
-    return '<p class="hint">9개 행성과 8개 상장사에서 출발합니다. 달력 D200에 베스퍼·프리즘 은하가 개방됩니다. 전문 스타트는 실습을 완료한 상태로 시작합니다.'+(replace?' 시작 확정 시 현재 회사의 자동 저장을 교체하고 성적표를 이전 기록에 보관합니다. 수동 저장은 유지됩니다.':'')+'</p><div class="cards">'+Object.entries(presets).map(([id,p])=>'<article class="tile"><h3>'+p.name+'</h3><p>'+p.desc+'</p>'+UI.btn('이 프리셋 선택','selectPreset',id)+'</article>').join('')+'</div>';
+    return '<p class="hint">9개 행성과 8개 상장사에서 출발합니다. D200 베스퍼·프리즘·오로라, D260 움브라, D320 엘리시움이 개방됩니다. 전문 스타트는 실습을 완료한 상태로 시작합니다.'+(replace?' 시작 확정 시 현재 회사의 자동 저장을 교체하고 성적표를 이전 기록에 보관합니다. 수동 저장은 유지됩니다.':'')+'</p><div class="cards">'+Object.entries(presets).map(([id,p])=>'<article class="tile"><h3>'+p.name+'</h3><p>'+p.desc+'</p>'+UI.btn('이 프리셋 선택','selectPreset',id)+'</article>').join('')+'</div>';
   }
-  return {passives,presets,active,bonus,preset,buyDiscount,collection,auctionRebate,worth,migrate,initialize,interest,repay,score,valid,benefitsView,scoreView,debtView,presetsView};
+  return {relief,frontierView,passives,presets,active,bonus,preset,buyDiscount,collection,auctionRebate,worth,migrate,initialize,interest,repay,score,valid,benefitsView,scoreView,debtView,presetsView};
 })();

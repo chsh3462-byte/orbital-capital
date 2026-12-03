@@ -34,18 +34,32 @@ window.GameData = (() => {
     {id:'PAX',galaxy:'prism',name:'프리즘 광학거래소',en:'Prism Optics Exchange',volatility:.085,color:'#c8aceb',icon:'layers',price:11200,weight:22,specialty:'오팔 분광 공업단지 · 증권 배당'},
     {id:'NIX',galaxy:'prism',name:'닉스 저온연구',en:'Nix Cryogenics',volatility:.055,color:'#91cddd',icon:'chip',price:7900,weight:17,specialty:'닉스 저온 실험항 · 연구비 절감'}
   );
+  planets.push(...HorizonContent.planets);rivals.push(...HorizonContent.rivals);
   const gateDay=200;
-  const galaxies={astra:'아스트라',vesper:'베스퍼',prism:'프리즘'};
-  const available=(defs,day)=>day>=gateDay?defs:defs.filter(x=>!x.galaxy);
+  const galaxies={astra:'아스트라',vesper:'베스퍼',prism:'프리즘',...Object.fromEntries(HorizonContent.regions.map(r=>[r.id,r.name]))};
+  const unlockDay=id=>HorizonContent.regions.find(r=>r.id===id)?.day||(id==='astra'?1:gateDay);
+  const available=(defs,day)=>defs.filter(x=>day>=(x.unlockDay||(x.galaxy?gateDay:1)));
   const planetState=p=>({id:p.id,owner:p.owner,buildings:p.owner?['spaceport']:[]});
   const marketState=r=>({id:r.id,price:r.price,prev:r.price,history:[r.price],shares:0,basis:0,acquired:false,weight:r.weight});
   function openGate(s){
-    if(s.day<gateDay||s.deepSpace!==undefined)return;
-    if(s.planets.some(p=>planets.find(d=>d.id===p.id)?.galaxy)||s.markets.some(r=>rivals.find(d=>d.id===r.id)?.galaxy))throw Error('관문 기록이 불완전합니다.');
-    s.planets.push(...planets.filter(p=>p.galaxy).map(planetState));
-    s.markets.push(...rivals.filter(r=>r.galaxy).map(marketState));
-    s.deepSpace=1;
-    Economy.note(s,'event','은하 관문 개통','베스퍼·프리즘 6개 항구 및 항성간 회사 3곳 거래 개시');
+    if(s.day<gateDay)return;
+    if(s.deepSpace===undefined){
+      if(s.planets.some(p=>planets.find(d=>d.id===p.id)?.galaxy)||s.markets.some(r=>rivals.find(d=>d.id===r.id)?.galaxy))throw Error('관문 기록이 불완전합니다.');
+      s.planets.push(...planets.filter(p=>p.galaxy&&!p.horizon).map(planetState));
+      s.markets.push(...rivals.filter(r=>r.galaxy&&!r.horizon).map(marketState));
+      s.deepSpace=1;
+      Economy.note(s,'event','은하 관문 개통','베스퍼·프리즘 6개 항구 및 항성간 회사 3곳 거래 개시');
+    }
+    if(s.horizonUnlocked===undefined)s.horizonUnlocked=[];
+    if(!Array.isArray(s.horizonUnlocked))throw Error('개척 기록이 불완전합니다.');
+    for(const region of HorizonContent.regions){
+      if(s.day<region.day||s.horizonUnlocked.includes(region.id))continue;
+      const ports=planets.filter(p=>p.galaxy===region.id),firms=rivals.filter(r=>r.galaxy===region.id);
+      if(ports.some(p=>s.planets.some(x=>x.id===p.id))||firms.some(r=>s.markets.some(x=>x.id===r.id)))throw Error('개척 기록이 불완전합니다.');
+      s.planets.push(...ports.map(planetState));s.markets.push(...firms.map(marketState));s.horizonUnlocked.push(region.id);
+      Economy.note(s,'event',region.name+' 은하 개통','항성계 4곳 · 항구 8곳 · 경쟁사 3곳 · 교역품 12종. 관제실 은하 탭에서 진입하세요.');
+    }
+    if(!s.news){SectorNews.enable(s,(s.seed^Math.imul(s.day,1597334677))>>>0);Economy.note(s,'event','은하 뉴스망 자동 연결','관문 개통으로 섹터 뉴스가 활성화됩니다. 관제실의 섹터 뉴스에서 대응하세요.');}
   }
   const difficulties={
     standard:{name:'기존 난도',upkeep:100,risk:0,research:100},
@@ -54,8 +68,8 @@ window.GameData = (() => {
   };
   const difficulty=s=>difficulties[s?.difficulty||'standard'];
   const techs = [
-    {id:'warp',name:'워프 추진기',desc:'레벨당 항로 회전율 +18%',cost:18500,icon:'rocket'},
-    {id:'cargo',name:'양자 화물칸',desc:'레벨당 운송 단가 +22%',cost:22000,icon:'box'},
+    {id:'warp',name:'워프 추진기',desc:'정기편 매출 누적 +22 / 35 / 43%',cost:18500,icon:'rocket'},
+    {id:'cargo',name:'양자 화물칸',desc:'정기편 매출 누적 +22 / 36 / 46% · 레벨당 지정 화물 +4상자',cost:22000,icon:'box'},
     {id:'core',name:'자동 정제 코어',desc:'레벨당 시설 매출 +25%',cost:24000,icon:'cpu'},
     {id:'ai',name:'AI 항법',desc:'레벨당 자동 운항선 1척 추가',cost:27500,icon:'network'},
     {id:'shield',name:'위상 방어막',desc:'레벨당 운항 사고 손실 25% 경감',cost:15000,icon:'shield'}
@@ -76,5 +90,5 @@ window.GameData = (() => {
     {id:'breakthrough',name:'신기술 발표',desc:'시설 매출 +30%',days:5,mult:1.3},
     {id:'risk',name:'소행성대 운항 경보',desc:'운송 매출의 40% 손실 · 방어막으로 경감',days:3,mult:.4}
   ];
-  return {galaxies,gateDay,available,planetState,marketState,openGate,difficulties,difficulty,planets,rivals,techs,campaigns,facilities,events};
+  return {galaxies,unlockDay,gateDay,available,planetState,marketState,openGate,difficulties,difficulty,planets,rivals,techs,campaigns,facilities,events};
 })();

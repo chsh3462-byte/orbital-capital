@@ -138,9 +138,14 @@ module.exports=function drawCollection({sheet,shade,TAU}){
   }
   for(const item of items){
     const familySeed=Array.from(item.form).reduce((n,c)=>n+c.charCodeAt(0),0);
-    const p=inks[(familySeed+item.variant)%inks.length];
+    const p=item.horizonIndex===undefined?inks[(familySeed+item.variant)%inks.length]:[
+      [91+(item.horizonIndex*29)%110,87+(item.horizonIndex*41)%104,100+(item.horizonIndex*17)%101].map(n=>n.toString(16).padStart(2,'0')).join(''),
+      'f8dfb0', ['62d7c5','aeb9ff','ff9e89','dce999'][item.horizonIndex%4]];
     sheet(item.art,64,48,5,(g,f)=>{
       if(ships[item.id])ship(g,item,f,p);else object(g,item,f,p);
+      if(item.horizonIndex!==undefined){
+        for(let bit=0;bit<7;bit++)if(item.horizonIndex&(1<<bit))g.rect(20+bit*3,42,2,2,p[2]);
+      }
       const source=Buffer.from(g.bytes);
       for(let y=1;y<47;y++)for(let x=1;x<63;x++){
         const offset=(y*64+x)*4;

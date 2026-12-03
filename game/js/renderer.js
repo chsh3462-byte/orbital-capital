@@ -96,6 +96,11 @@ window.PixelArt=(()=>{
       if(!this.bg||w!==this.w||h!==this.h){this.w=c.width=w;this.h=c.height=h;this.bg=sky(w,h);}
       ctx.imageSmoothingEnabled=false;ctx.drawImage(this.bg,0,0);
       ctx.lineWidth=1;
+      for(const star of HorizonContent.stars.filter(star=>star.galaxy===this.galaxy)){
+        const a=this.point(star);ctx.fillStyle=star.color;ctx.globalAlpha=.7;
+        ctx.fillRect(a.x-5,a.y-1,11,3);ctx.fillRect(a.x-1,a.y-5,3,11);
+        ctx.font="10px sans-serif";ctx.textAlign="center";ctx.fillText(star.name+" 항성",a.x,a.y-10);ctx.globalAlpha=1;
+      }
       const home=this.point(HQ),routes=[];
       this.visible.filter(p=>p!==HQ).forEach((p,i)=>{
         const dest=this.point(p),middle={x:(home.x+dest.x)/2+(i%2?8:-12),y:(home.y+dest.y)/2-(i%2?17:-11)};

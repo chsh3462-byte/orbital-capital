@@ -6,7 +6,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const runtime = vm.createContext({});
 runtime.window = runtime;
-for (const file of ['market-cycle','data', 'dock-story', 'handover-script', 'handover', 'roulette', 'collection', 'registry', 'salon', 'freeport', 'leisure', 'expansion', 'staff', 'escort', 'bargains', 'commerce', 'freight', 'dispatch', 'news-catalog', 'sector-news', 'economy', 'storage']) {
+for (const file of ['horizon-content','market-cycle','data', 'dock-story', 'handover-script', 'handover', 'roulette', 'collection', 'registry', 'salon', 'freeport', 'leisure', 'expansion', 'staff', 'escort', 'bargains', 'commerce', 'freight', 'dispatch', 'news-catalog', 'sector-news', 'economy', 'storage']) {
   const source = fs.readFileSync(path.join(__dirname, '../game/js', file + '.js'), 'utf8');
   vm.runInContext(source, runtime, {filename:file + '.js'});
 }
@@ -37,7 +37,7 @@ const clone = state => check(JSON.parse(JSON.stringify(state)));
   const terms=B.offers(s,'mira','wick',1,false)[0],funds=s.cash;
   B.deal(s,'mira','wick',1,false,terms.id);assert.equal(s.cash,funds+terms.total);
   assert.throws(()=>B.deal(s,'mira','wick',1,false,-1));
-  G.hire(s,3);assert.equal(G.payroll(s),610);
+  G.hire(s,3);assert.equal(G.payroll(s),460);
   C.schedule(s,'mira','serein',[{good:'wick',qty:21}],4,3);
   assert.throws(()=>G.release(s,3));assert.throws(()=>C.schedule(s,'serein','mira',[{good:'salt',qty:5}],1,3));
   const r=s.exchange.routes[0];C.departures(s);assert.ok(r.cargo);assert.throws(()=>G.assign(s,r,0));
@@ -222,8 +222,8 @@ assert.throws(()=>L.purchase(broke,'yacht','hangar'));
 for(const i of L.catalog.filter(i=>L.source(i)==='auction')){
   for(const venue of ['market','hangar','auction','lounge'])assert.throws(()=>L.purchase(loungeGame,i.id,venue));
 }
-assert.equal(L.catalog.length,150);
-for(const k of ['id','name','art'])assert.equal(new Set(L.catalog.map(i=>i[k])).size,150);
+assert.equal(L.catalog.length,270);
+for(const k of ['id','name','art'])assert.equal(new Set(L.catalog.map(i=>i[k])).size,270);
 vm.runInContext(fs.readFileSync(path.join(__dirname,'../game/assets/sprites.js'),'utf8'),runtime);
 for(const i of L.catalog){
   const spec=runtime.SPRITES[i.art];assert.equal(spec.frames,4);
@@ -233,7 +233,7 @@ for(const i of L.catalog){
 {
   const collector=clone(loungeGame);collector.cash=2_000_000_000;
   for(const venue of ['hangar','market','auction']){
-    const items=L.catalog.filter(i=>L.source(i)===venue);assert.equal(items.length,50);
+    const items=L.catalog.filter(i=>L.source(i)===venue);assert.equal(items.length,90);
     if(venue==='auction')continue;
     for(const item of items){
       if(!collector.leisure.owned.includes(item.id))L.purchase(collector,item.id,venue);
@@ -241,20 +241,20 @@ for(const i of L.catalog){
     }
   }
   F.invite(collector);
-  for(let lot=0;lot<50;lot++){
+  for(let lot=0;lot<90;lot++){
     const current=collector.leisure.auction.lot;assert.ok(current);
     F.start(collector,current.id,L.get(current.id).price);
     F.bid(collector,current.id,Math.max(...current.quotes)+1000);
     F.round(collector,current.id);F.round(collector,current.id);
   }
   assert.equal(collector.leisure.auction.lot,null);
-  assert.equal(clone(collector).leisure.owned.length,150);
+  assert.equal(clone(collector).leisure.owned.length,270);
   const previous=clone(collector);
   previous.leisure.owned=previous.leisure.owned.filter(id=>!runtime.Collection.items.some(i=>i.id===id));
   previous.leisure.displays={dock:'yacht',cabinet:'brooch',wall:'print'};
   previous.leisure.auction.history=[];
   assert.equal(clone(previous).leisure.auction.lot.id,'dial-noon');
-  console.log('PASS: 150 unique collectibles and animation sheets, purchases, complete ascending auction rotation and v0.3 collection migration.');
+  console.log('PASS: 270 unique collectibles and animation sheets, purchases, complete ascending auction rotation and v0.3 collection migration.');
 }
 const old=clone(loungeGame);
 delete old.leisure.displays;delete old.leisure.auction;delete old.leisure.wheel;
@@ -298,7 +298,7 @@ assert.equal(JSON.stringify(broke),intact);
 assert.equal(JSON.stringify(clone(loungeGame).leisure),JSON.stringify(loungeGame.leisure));
 console.log('PASS: economic regression, old save migration, public venues, owned-only display, sealed auctions, escrow, deterministic settlement, single-zero roulette.');
 const ships=L.catalog.filter(i=>L.source(i)==='hangar');
-assert.equal(ships.length,50);
+assert.equal(ships.length,90);
 for(const ship of ships)assert.equal(runtime.Registry.ports(ship.id).length,[3,4,5,9][runtime.Registry.ships[ship.id][0]-1]);
 const completed=clone(loungeGame);
 completed.leisure.owned.push(...['astrolabe','key','tideglass','echo'].filter(id=>!completed.leisure.owned.includes(id)));

@@ -4,7 +4,7 @@ window.Escort=(()=>{
   const guards=['무호위','항만 경비원','항로 호위대','수석 경호단'];
   const wages=[0,120,300,610];
   const initial=()=>({roster:[0,0,0,0],raids:0,wins:0,lost:0,bounty:0});
-  const risk=(grade,s)=>Math.min(90,[8,17,29,42][grade-1]+GameData.difficulty(s).risk+(s&&Expansion.preset(s)==='frontier'?12:0)+(s&&MarketCycle.phase(s).id==='conflict'?10:0));
+  const risk=(grade,s,to)=>Math.max(0,Math.min(90,[8,17,29,42][grade-1]+GameData.difficulty(s).risk+(s&&Expansion.preset(s)==='frontier'?12:0)+(s&&MarketCycle.phase(s).id==='conflict'?10:0)+SectorNews.modifier(s,'raid',to)));
   const chance=(guard,s)=>Math.min(97,[18,43,68,91][guard]+(s&&PortDispatch.active(s)?.perk==='escort'?15:0)+(s?Expansion.bonus(s,'defense'):0));
   const wage=(s,g)=>Math.round(wages[g]*(1-Expansion.bonus(s,'escort')));
   const payroll=s=>s.security.roster.reduce((sum,n,i)=>sum+n*wage(s,i),0);
@@ -28,7 +28,7 @@ window.Escort=(()=>{
     return s.seed/4294967296;
   }
   function encounter(s,r,random=()=>roll(s)){
-    if(random()*100>=risk(r.grade,s))return 0;
+    if(random()*100>=risk(r.grade,s,r.to))return 0;
     s.security.raids++;
     const won=random()*100<chance(r.guard,s);
     if(won){

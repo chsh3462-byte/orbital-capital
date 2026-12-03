@@ -212,9 +212,30 @@ def check(browser, url, capture):
     page.locator('[data-act="dispatchChoice"][data-id="gate/reply/1"]').click()
     expect(page.locator('#dialog-body')).to_contain_text('은하 간 선적 관문료 면제')
     expect(page.locator('#dialog-body')).to_contain_text('4회 결산')
+    page.keyboard.press('Escape')
+    act('sectorNews').click()
+    act('enableNews').click()
+    expect(page.locator('#dialog-body')).to_contain_text('최근 사건')
+    page.keyboard.press('Escape')
+    act('save').click()
+    page.wait_for_function("!!JSON.parse(localStorage.getItem('orbital-capital.v1.manual')).news")
+    page.evaluate("""() => {
+      const key='orbital-capital.v1.manual', s=LocalSave.validate(JSON.parse(localStorage.getItem(key)));
+      for(let d=0;d<180&&!s.news.active.some(SectorNews.waiting);d++)while(!Economy.step(s)) {}
+      if(!s.news.active.some(SectorNews.waiting))throw Error('missing decision');
+      localStorage.setItem(key,JSON.stringify(s));
+    }""")
+    act('loads').click()
+    page.locator('[data-act="load"][data-id="manual"]').click()
+    expect(act('sectorNews')).to_contain_text('결단 요청')
+    act('sectorNews').click()
+    expect(act('newsChoice')).to_have_count(3)
+    act('newsChoice').first.click()
+    expect(act('newsChoice')).to_have_count(0)
+    expect(page.locator('#dialog-body')).to_contain_text('성사')
     assert not errors, errors
     context.close()
-    print("PASS title, slots, account isolation, mobile layout, D205 galaxy maps, cross-galaxy route, stock quote, difficulty and two-stage D205 port dispatch")
+    print("PASS title, slots, account isolation, mobile layout, D205 galaxy maps, cross-galaxy route, stock quote, difficulty and two-stage D205 port dispatch, sector news enrollment and a paid decision")
 
 
 if __name__ == "__main__":

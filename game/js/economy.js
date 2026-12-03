@@ -9,7 +9,7 @@ window.Economy = (() => {
     s.logs.unshift({day:s.day,type,title,detail});
     if(s.logs.length>100) s.logs.pop();
   }
-  function newGame(preset='free',marketRules='classic',difficulty='standard') {
+  function newGame(preset='free',marketRules='classic',difficulty='standard',sectorNews=false) {
     if(!['cycle','classic'].includes(marketRules))throw Error('지원하지 않는 시장 규칙입니다.');
     if(!Object.hasOwn(D.difficulties,difficulty))throw Error('지원하지 않는 난도입니다.');
     const s={marketRules,cycleSince:1,story:Handover.initial(1),version:1,day:1,tick:0,cash:82000,seed:179839,rep:58,realized:0,expenses:{research:0,marketing:0},tech:{warp:0,cargo:0,core:0,ai:0,shield:0},ads:[],event:null,
@@ -28,6 +28,7 @@ window.Economy = (() => {
     if(difficulty!=='standard')s.difficulty=difficulty;
     Handover.attach(s,1);
     Expansion.initialize(s,preset);
+    if(sectorNews)SectorNews.enable(s);
     return s;
   }
   function fleet(s){return (s.story?.baseFleet??3)+s.tech.ai+D.rivals.reduce((n,d)=>n+(s.markets.find(r=>r.id===d.id)?.acquired?(d.ships||0):0),0);}
@@ -40,7 +41,7 @@ window.Economy = (() => {
   }
   function quote(s) {
     for(const r of s.markets.filter(r=>!r.acquired)){
-      const issuer=D.rivals.find(x=>x.id===r.id),base=issuer.price;
+      const issuer=D.rivals.find(x=>x.id===r.id),base=issuer.price*(1+SectorNews.modifier(s,'valuation',r.id)/100);
       r.price=Math.max(100,Math.round(r.price*(1+(rand(s)-.485)*issuer.volatility)+(base-r.price)*.025));
       r.history.push(r.price); if(r.history.length>64)r.history.shift();
     }
@@ -64,10 +65,11 @@ window.Economy = (() => {
     const cruise=Expansion.collection(s).cruise,auctionIncome=s.management?.auctionIncome||0,interest=Expansion.interest(s);
     const bounty=s.security.bounty||0;
     const dispatch=PortDispatch.accounts(s);
+    if(s.news){dispatch.cost+=s.news.paid;dispatch.income+=s.news.award;}
     const revenue=dispatch.income+bounty+trade+facility+dividend+contract+goodsSales+cruise+auctionIncome,cost=dispatch.cost+fleetCost+landCost+risk+research+marketing+goodsCost+wages+interest;
     return {...(dispatch.income?{dispatchIncome:dispatch.income}:{}),...(dispatch.cost?{dispatchCost:dispatch.cost}:{}),bounty,goodsSales,goodsCost,wages,trade,contract,facility,dividend,cruise,auctionIncome,interest,fleetCost,landCost,risk,research,marketing,revenue,cost,net:revenue-cost};
   }
-  function dividendFor(s,r){return r.acquired?0:Math.floor(r.shares*r.price*.002*(1+Expansion.bonus(s,'dividend')+(Expansion.preset(s)==='broker'?.20:0)));}
+  function dividendFor(s,r){return r.acquired?0:Math.floor(r.shares*r.price*.002*(1+Expansion.bonus(s,'dividend')+(Expansion.preset(s)==='broker'?.20:0))*(1+SectorNews.modifier(s,'dividend',r.id)/100));}
   function settle(s,live=true){
     const regular=Commerce.freeShips(s);
     if(live)Commerce.departures(s);
@@ -81,6 +83,7 @@ window.Economy = (() => {
     if(s.security.bounty)s.security.bounty=0;
     s.exchange.sales=0;s.exchange.costs=0;s.expenses={research:0,marketing:0};
     if(s.management)s.management.auctionIncome=0;
+    if(live)SectorNews.closeDay(s);
     if(f.contract)Freight.complete(s);
     if(s.day%4===0&&s.rep<78)s.rep++;
     const row={day:s.day,...f,cash:s.cash,share:weights(s).player,rep:rep(s)};
@@ -97,6 +100,7 @@ window.Economy = (() => {
     s.day++;
     if(live)PortDispatch.advance(s);
     D.openGate(s);
+    if(live)SectorNews.advance(s);
     if(live&&MarketCycle.live(s)&&s.day%30===1)note(s,'event','은하 경제 국면 · '+MarketCycle.phase(s).name,MarketCycle.phase(s).detail+' · 30일간');
     if(live)Freeport.closeAuction(s);
     s.ads=s.ads.filter(a=>--a.left>0);
@@ -176,6 +180,7 @@ window.Economy = (() => {
     const cost=mergerCost(r,hostile,s);charge(s,cost);
     const assets=s.planets.filter(p=>p.owner===id);for(const p of assets)p.owner='player';
     s.mergers.push({id,day:s.day,cost,hostile});r.acquired=true;r.shares=0;r.basis=0;
+    SectorNews.retireFirm(s,id);
     note(s,'system',id+' 영구 경영 특전 활성화',Expansion.passives[id].desc);
     note(s,'market',id+' 합병 완료','행성 '+assets.length+'개 편입'+(D.rivals.find(d=>d.id===id).ships?' · 화물선 '+D.rivals.find(d=>d.id===id).ships+'척 편입':''));
   }

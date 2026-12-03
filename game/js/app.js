@@ -117,6 +117,8 @@
   }
   function render(){
     const focus=document.activeElement?.closest('button'),selector=focus?.dataset.act?['act',focus.dataset.act,focus.dataset.id]:null;
+    const newsBadge=$('#sector-news');newsBadge.textContent=SectorNews.badge(state);
+    newsBadge.classList.toggle('needs-reply',!!state.news?.active.some(SectorNews.waiting));
     $('#dispatch-status').textContent=PortDispatch.status(state);
     $('#date').textContent=U.date(state.day);
     $('#market-phase').textContent=MarketCycle.label(state);
@@ -161,6 +163,8 @@
     if(kind==='resumeManual'){
       title='수동 저장에서 이어하기';
       body=U.kv('열 회사 · 수동 슬롯',TitleScreen.describe(selectedSlot()))+U.kv('교체 대상 · 자동 슬롯',TitleScreen.describe(slots[0]))+'<p>이 시점부터 자동 슬롯에 진행 상황을 기록합니다.</p>'+U.btn('수동 기록으로 이어하기','resumeConfirm')+U.btn('취소','close','',false,false);
+    }else if(kind==='sectorNews'){
+      title='섹터 뉴스 · 사건 피드';body=SectorNews.view(state);
     }else if(kind==='dispatch'){
       title=PortDispatch.status(state);body=PortDispatch.view(state);
     }else if(kind==='marketPhase'){
@@ -182,6 +186,7 @@
       const p=Expansion.presets[id];title=p.name+' 시작 확인';
       const [automatic,manual]=slots;
       body='<p>'+p.desc+'</p>'+U.kv('새 회사 저장 위치','자동 슬롯 · '+TitleScreen.describe(automatic))+U.kv('수동 슬롯',TitleScreen.describe(manual))+'<label class="field">시장 규칙<select id="market-rules"><option value="cycle">v1.1 변동 시장 · 30일 국면과 시장 방어</option><option value="classic">v1.0 고정 시장 · 기존 손익 재현</option></select></label>';
+      body+='<label class="field"><span><input id="start-news" type="checkbox" checked> 섹터 뉴스 · 동적 사건 적용</span></label>';
       body+='<label class="field">경영 난도<select id="start-difficulty">'+difficultyOptions(Object.keys(D.difficulties))+'</select></label>';
       if(automatic.saved&&manual.status==='empty')body+='<label class="field"><span><input id="preserve-auto" type="checkbox" checked> 기존 자동 기록을 빈 수동 슬롯에 보관</span></label>';
       if(automatic.status!=='empty')body+='<label class="field"><span><input id="replace-auto" type="checkbox"> 기존 자동 슬롯을 새 회사로 교체합니다.</span></label>';
@@ -375,6 +380,9 @@
           Staff.recruit(state,{style:$('#hrStyle').value,skill:$('#hrSkill').valueAsNumber,care:$('#hrCare').valueAsNumber,wage:$('#hrWage').valueAsNumber,target:$('#hrTarget').valueAsNumber});
           dialog.close();modal=null;break;
         case 'hrStop':state.hr.open=false;changed('모집을 중지했습니다.');return;
+        case 'sectorNews':await open('sectorNews');return;
+        case 'enableNews':if(modal?.kind==='sectorNews'){SectorNews.enable(state);changed();}return;
+        case 'newsChoice':if(modal?.kind==='sectorNews'){const [event,choice]=id.split('/').map(Number);SectorNews.decide(state,event,choice);changed();}return;
         case 'dispatch':await open('dispatch');return;
         case 'dispatchChoice':if(modal?.kind==='dispatch'){PortDispatch.choose(state,id);changed();}return;
         case 'freightAccept':Freight.accept(state,id);changed(storyAction('DISPATCH_FIRST_SHIP')||'화물선 한 척을 계약 항로에 배정했습니다.');return;
@@ -385,7 +393,7 @@
         case 'startCompany':{
           if(switchingCompany||modal?.kind!=='confirmCompany'||modal.id!==id)return;
           if(slots[0].status!=='empty'&&!$('#replace-auto')?.checked)return;
-          const next=E.newGame(id,$('#market-rules').value,$('#start-difficulty').value);
+          const next=E.newGame(id,$('#market-rules').value,$('#start-difficulty').value,$('#start-news').checked);
           const backup=$('#preserve-auto')?.checked;
           const prior=playing()?state:slots[0].saved;
           if(prior)next.runArchive=[Expansion.score(prior),...(prior.runArchive||[])].slice(0,20);

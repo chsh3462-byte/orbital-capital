@@ -14,4 +14,5 @@
 #market-phase[data-phase=conflict]{color:#f6b6ab;border-color:#80534e;background:#302122}
 @media(max-width:760px){.top{flex-wrap:wrap}.clockbar{flex-wrap:wrap;max-width:100%}}
 .dispatch-strip{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap;margin:.65rem 0;padding:.55rem .85rem;background:#101e2b;border:1px solid #344c5a;border-left:3px solid #61cfbd;color:#dce8ed}
+.news-card{padding:12px 0;border-bottom:1px solid var(--line)}.news-card h3{margin:.4rem 0}.dispatch-strip .needs-reply{border-color:#c99e57;color:#ffe1a3}.news-card .list-choice small{white-space:normal}
 .dispatch-strip strong{color:#85e1cf;font-size:.8rem}.dispatch-strip span{flex:1;font-size:.85rem}.dispatch-strip .btn{margin:0}

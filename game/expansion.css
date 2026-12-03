@@ -1,3 +1,4 @@
+.news-card{padding:12px 0;border-bottom:1px solid var(--line)}.news-card h3{margin:.4rem 0}#sector-news{margin:.5rem 0}#sector-news.needs-reply{border-color:#c99e57;color:#ffe1a3}.news-card .list-choice small{white-space:normal}
 .score-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;padding:18px}
 .score-metrics>div{border:1px solid var(--line);border-radius:8px;padding:14px}
 .score-metrics span{display:block;font-size:14px;line-height:1.5;color:var(--muted)}

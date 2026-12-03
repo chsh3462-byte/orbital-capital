@@ -20,11 +20,12 @@ window.Commerce = (() => {
     const g=byId(id), p=GameData.planets.findIndex(x=>x.id===place), k=goods.indexOf(g);
     const regional=place===g.origin ? .73 : place===g.hub ? 1.38 : 1;
     const cycle=.20*Math.sin(day*.48+p*1.3+k)+.08*Math.cos(day*.27+k*2-p);
-    const mid=Math.round(g.base*(regional+cycle));
+    const priceFactor=1+SectorNews.modifier(s,'price',place,id,day)/100;
+    const mid=Math.round(g.base*(regional+cycle)*priceFactor);
     const baseBid=Math.floor(mid*.96),warDemand=MarketCycle.military(s,g,place,day);
     const bid=warDemand?Math.round(baseBid*118/100):baseBid;
     const pressure=MarketCycle.defense(s)===3&&MarketCycle.rivalPort(s,place)?1.06:1;
-    return {ask:Math.max(bid+1,Math.ceil(mid*1.04*(1-Expansion.buyDiscount(s,id))*pressure)), bid, demand:Math.round(100*(regional+cycle))};
+    return {ask:Math.max(bid+1,Math.ceil(mid*1.04*(1-Expansion.buyDiscount(s,id))*pressure)), bid, demand:Math.round(100*(regional+cycle)*priceFactor)};
   }
   function holding(s, place, id) { return s.exchange.stock.find(h=>h.place===place && h.good===id); }
   function add(s,place,good,qty,cost) {
@@ -119,5 +120,5 @@ window.Commerce = (() => {
       && e.routes.every(r=>integer(r.id,1,e.serial)&&port(r.from)&&port(r.to)&&r.from!==r.to&&manifest(r.lines)
         && integer(r.grade,1,4)&&integer(r.guard,0,3)&& (r.cargo===null||integer(r.cargo.cost,1))&&typeof r.stop==='boolean'&&(!r.stop||r.cargo)&&integer(r.trips)&&Number.isSafeInteger(r.profit));
   }
-  return {goods,byId,port,initial,quote,holding,trade,register,registrationFee,capacity,freeShips,schedule,cancel,loadingCost,departures,valid};
+  return {availableGoods:()=>goods,goods,byId,port,initial,quote,holding,trade,register,registrationFee,capacity,freeShips,schedule,cancel,loadingCost,departures,valid};
 })();

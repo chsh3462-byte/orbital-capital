@@ -32,7 +32,7 @@ window.Freeport=(()=>{
     const messages=[];
     if(lot.alliance!==null)messages.push('공동 입찰 · '+alliances[lot.alliance]+' (예산 합산)');
     if(lot.fatigue!==null)messages.push('직전 고가 낙찰 · '+alliances[lot.fatigue]+' 개별 예산 45% 축소');
-    if(lot.distress)messages.push('긴축 급매 위탁 · 감정가의 65%부터 제안');
+    if(lot.distress)messages.push('긴축 급매 위탁 · 시작가 할인 적용');
     return messages.length?'<p class="hint">'+messages.join(' / ')+'</p>':'';
   }
   const bidderName=who=>who==='player'?'나':buyers.includes(who)?bidders[buyers.indexOf(who)].name+' · '+who:who||'없음';
@@ -73,7 +73,8 @@ window.Freeport=(()=>{
       const key=Math.imul((s.seed^Math.imul(s.day+i*71,2654435761))>>>0,2246822519)>>>0;
       const preferred=bidders[i].forms.includes(item.form)||bidders[i].legacy.includes(item.id);
       const premium=(key%41+(preferred?16:0))/100;
-      return Math.ceil(item.price*(1+premium)/1000)*1000;
+      const support=1+SectorNews.modifier(s,'budget',i)/100;
+      return Math.ceil(item.price*(1+premium)*support/1000)*1000;
     });
     const lot=prepare({id:item.id,close:s.day+3,bid:0,quotes});
     if(MarketCycle.live(s)){
@@ -90,6 +91,8 @@ window.Freeport=(()=>{
         lot.start=Math.ceil(item.price*.65/1000)*1000;
       }
     }
+    const uplift=buyers.reduce((n,_,i)=>n+SectorNews.modifier(s,'appraisal',i),0);
+    if(uplift)lot.start=Math.ceil(lot.start*(1+uplift/100)/1000)*1000;
     return lot;
   }
   function invite(s){
@@ -238,5 +241,5 @@ window.Freeport=(()=>{
       (lot.quiet?'<p class="hint">추가 호가 없음 · 마지막 호출</p>':'')+
       U.panel('경매석 기록',lot.log.length?U.table(['입찰자','호가'],lot.log.map(e=>[label(e.who),U.money(e.value)])):'<p class="padded">첫 호가를 기다립니다.</p>');
   }
-  return {venues,emptyAuction,validAuction,migrateLot,nextLot,invite,prepare,start,bid,round,closeAuction,lounge,port,itemView,bidView};
+  return {venues,buyers,emptyAuction,validAuction,migrateLot,nextLot,invite,prepare,start,bid,round,closeAuction,lounge,port,itemView,bidView};
 })();

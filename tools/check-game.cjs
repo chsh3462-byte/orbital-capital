@@ -6,7 +6,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const runtime = vm.createContext({});
 runtime.window = runtime;
-for (const file of ['market-cycle','data', 'dock-story', 'handover-script', 'handover', 'roulette', 'collection', 'registry', 'salon', 'freeport', 'leisure', 'expansion', 'staff', 'escort', 'bargains', 'commerce', 'freight', 'economy', 'storage']) {
+for (const file of ['market-cycle','data', 'dock-story', 'handover-script', 'handover', 'roulette', 'collection', 'registry', 'salon', 'freeport', 'leisure', 'expansion', 'staff', 'escort', 'bargains', 'commerce', 'freight', 'news-catalog','sector-news','economy', 'storage']) {
   const source = fs.readFileSync(path.join(__dirname, '../game/js', file + '.js'), 'utf8');
   vm.runInContext(source, runtime, {filename:file + '.js'});
 }

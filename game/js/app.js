@@ -113,6 +113,8 @@
   }
   function render(){
     const focus=document.activeElement?.closest('button'),selector=focus?.dataset.act?['act',focus.dataset.act,focus.dataset.id]:null;
+    const badgeNews=$('#sector-news');badgeNews.textContent=SectorNews.badge(state);
+    badgeNews.classList.toggle('needs-reply',!!state.news?.active.some(SectorNews.waiting));
     $('#date').textContent=U.date(state.day);
     $('#market-phase').textContent=MarketCycle.label(state);
     $('#market-phase').title=MarketCycle.phase(state).detail;
@@ -147,6 +149,8 @@
     if(kind==='resumeManual'){
       title='수동 저장에서 이어하기';
       body=U.kv('열 회사 · 수동 슬롯',TitleScreen.describe(selectedSlot()))+U.kv('교체 대상 · 자동 슬롯',TitleScreen.describe(slots[0]))+'<p>이 시점부터 자동 슬롯에 진행 상황을 기록합니다.</p>'+U.btn('수동 기록으로 이어하기','resumeConfirm')+U.btn('취소','close','',false,false);
+    }else if(kind==='sectorNews'){
+      title='섹터 뉴스 · 사건 피드';body=SectorNews.view(state);
     }else if(kind==='marketPhase'){
       title='섹터 07 · '+MarketCycle.label(state);
       body=U.kv('현재 보정',MarketCycle.phase(state).detail)+U.kv('시장 방어',MarketCycle.defenseLabel(state))+'<p class="hint">변동 시장은 달력 기준 30일마다 평온 → 긴축 → 분쟁 순으로 전환합니다. 재무제표는 90일 단위로 집계합니다.</p>';
@@ -163,6 +167,7 @@
       const p=Expansion.presets[id];title=p.name+' 시작 확인';
       const [automatic,manual]=slots;
       body='<p>'+p.desc+'</p>'+U.kv('새 회사 저장 위치','자동 슬롯 · '+TitleScreen.describe(automatic))+U.kv('수동 슬롯',TitleScreen.describe(manual))+'<label class="field">시장 규칙<select id="market-rules"><option value="cycle">v1.1 변동 시장 · 30일 국면과 시장 방어</option><option value="classic">v1.0 고정 시장 · 기존 손익 재현</option></select></label>';
+      body+='<label class="field"><span><input id="start-news" type="checkbox" checked> 섹터 뉴스 · 동적 사건 적용</span></label>';
       if(automatic.saved&&manual.status==='empty')body+='<label class="field"><span><input id="preserve-auto" type="checkbox" checked> 기존 자동 기록을 빈 수동 슬롯에 보관</span></label>';
       if(automatic.status!=='empty')body+='<label class="field"><span><input id="replace-auto" type="checkbox"> 기존 자동 슬롯을 새 회사로 교체합니다.</span></label>';
       body+=U.btn('새 회사 시작 확정','startCompany',id,automatic.status!=='empty')+U.btn('다시 선택','newCompany','',false,false);
@@ -266,6 +271,9 @@
           return;
         case 'activateMarket':if(modal?.kind==='marketPhase'){MarketCycle.activateToday(state);changed();}return;
         case 'enrollMarket':if(modal?.kind==='marketPhase'){MarketCycle.enroll(state);changed();}return;
+        case 'sectorNews':await open('sectorNews');return;
+        case 'enableNews':if(modal?.kind==='sectorNews'){SectorNews.enable(state);changed();}return;
+        case 'newsChoice':if(modal?.kind==='sectorNews'){const [event,choice]=id.split('/').map(Number);SectorNews.decide(state,event,choice);changed();}return;
         case 'marketPhase':await open('marketPhase');return;
         case 'auraExchange':nav('exchange');return;
         case 'dockOpen':beginDock();return;
@@ -358,7 +366,7 @@
         case 'startCompany':{
           if(switchingCompany||modal?.kind!=='confirmCompany'||modal.id!==id)return;
           if(slots[0].status!=='empty'&&!$('#replace-auto')?.checked)return;
-          const next=E.newGame(id,$('#market-rules').value);
+          const next=E.newGame(id,$('#market-rules').value,$('#start-news').checked);
           const backup=$('#preserve-auto')?.checked;
           const prior=playing()?state:slots[0].saved;
           if(prior)next.runArchive=[Expansion.score(prior),...(prior.runArchive||[])].slice(0,20);
@@ -454,7 +462,7 @@
     if(!playing()){frameRunning=false;return;}
     const sim=paused||dock.open||Handover.current(state)?.choices||modal||$('#account-dialog').open||document.hidden?0:dt*speed;
     playTime+=sim;clock+=sim;
-    if(clock>=3){clock-=3;const priorScene=state.story?.scene;const row=E.step(state);if(priorScene==='tutorial_02'&&state.story.scene==='tutorial_03')notify('첫 운송선이 출항했습니다.');if(row){map.payout(row.net+row.research+row.marketing);auto();}render();}
+    if(clock>=3){clock-=3;const priorScene=state.story?.scene;const row=E.step(state);if(priorScene==='tutorial_02'&&state.story.scene==='tutorial_03')notify('첫 운송선이 출항했습니다.');if(row){map.payout(row.net+row.research+row.marketing+(row.dispatchCost||0));auto();}render();}
     if(now-lastPaint>=32&&!document.hidden){
       if(page==='dashboard')map.draw(state,playTime,sim?Math.min(.25,(now-lastPaint)/1000)*speed:0);
       if(spinEnd&&now>=spinEnd){spinEnd=0;if(modal?.kind==='casino'&&dialog.open)open('casino');}

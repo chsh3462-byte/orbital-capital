@@ -3,6 +3,7 @@ window.Records=(()=>{
   // Dates are the local release dates in Korea. Commit references identify milestones
   // within a release, including deployment work that did not change its version.
   const history=[
+    {version:'1.3.0',date:'2026-12-03',title:'섹터 뉴스',updates:['시장·항로 12종, 기업·경매 8종, 운영 결단 8종, 연쇄 4세트를 섹터 뉴스에서 확인합니다.'],development:[['사건 편성','대상과 경제 국면을 반영하고 선택 및 후속 사건을 저장합니다.']]},
     {version:'1.2.1',date:'2026-11-30',title:'완주 기업 특별 운송',
       updates:['완주 세이브로 이어하면 관제실에 특별 운송 계약이 열립니다. 세 의뢰를 차례로 인도하고 같은 회사로 다시 순회할 수 있습니다.','고정 시장이나 편입 대기 중인 회사도 오늘부터 변동 시장을 적용할 수 있습니다.'],
       development:[['기존 회사 복원','예전 4장 도달 기록과 현재의 합병·거점·연구·수집·수첩 실적을 읽어 자격을 판정합니다. 특별 운임은 인도일에 한 번 결산합니다.']]},

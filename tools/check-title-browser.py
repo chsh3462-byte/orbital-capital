@@ -161,6 +161,26 @@ def check(browser, url, capture):
     expect(page.locator("#market-phase")).to_contain_text("분쟁")
     page.locator('#management-benefits [data-nav="freight"]').click()
     expect(page.locator('[data-act="freightAccept"][data-id="relay"]')).to_be_disabled()
+    act('sectorNews').click()
+    act('enableNews').click()
+    expect(page.locator('#dialog-body')).to_contain_text('최근 사건')
+    page.keyboard.press('Escape')
+    act('save').click()
+    page.wait_for_function("!!JSON.parse(localStorage.getItem('orbital-capital.v1.manual')).news")
+    page.evaluate("""() => {
+      const key='orbital-capital.v1.manual', s=LocalSave.validate(JSON.parse(localStorage.getItem(key)));
+      for(let d=0;d<180&&!s.news.active.some(SectorNews.waiting);d++)while(!Economy.step(s)) {}
+      if(!s.news.active.some(SectorNews.waiting))throw Error('missing decision');
+      localStorage.setItem(key,JSON.stringify(s));
+    }""")
+    act('loads').click()
+    page.locator('[data-act="load"][data-id="manual"]').click()
+    expect(act('sectorNews')).to_contain_text('결단 요청')
+    act('sectorNews').click()
+    expect(act('newsChoice')).to_have_count(3)
+    act('newsChoice').first.click()
+    expect(act('newsChoice')).to_have_count(0)
+    expect(page.locator('#dialog-body')).to_contain_text('성사')
     assert not errors, errors
     context.close()
     print("PASS intro, replay, title pause, records, preset confirmation, manual recovery, account isolation, mobile layout")

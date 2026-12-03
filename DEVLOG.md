@@ -1,5 +1,9 @@
 # 오르빗 캐피탈 개발 로그
 
+## v1.4.0 · 항만 긴급 통신
+
+- 착수 · 기존 은하 이벤트는 기간 동안 수치를 바꾸고 현물 협상은 즉시 체결됩니다. 이번에는 항만에서 첫 결정을 받은 뒤 다음 날 다른 당사자가 연락하는 분기와, 그 결정이 남기는 결산 효과를 구현합니다.
+
 ## v1.3.0 · D200 은하 관문 · 배포 완료
 
 - [공개 웹판](https://chsh3462-byte.github.io/orbital-capital/)에서 D205 기존 슬롯으로 베스퍼·프리즘 지도 전환, 사블 → 오팔 반복 항로 등록, VGT 견적 조회, 극한 봉쇄 전환을 확인했습니다. Windows 실행본에서도 D205 회사를 불러와 행성 15곳과 상장사 11곳이 같은 슬롯에 저장되는 것을 확인했습니다. [Pages 배포 기록](https://github.com/chsh3462-byte/orbital-capital/actions/runs/46363598543) · [Windows x64 다운로드](https://github.com/chsh3462-byte/orbital-capital/releases/tag/v1.3.0)
